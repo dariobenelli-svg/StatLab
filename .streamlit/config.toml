@@ -1,0 +1,13 @@
+[browser]
+gatherUsageStats = false
+
+[server]
+address = "localhost"
+maxUploadSize = 50
+
+[theme]
+base = "light"
+primaryColor = "#0072B2"
+
+[client]
+toolbarMode = "viewer"

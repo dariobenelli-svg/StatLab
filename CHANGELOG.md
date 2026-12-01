@@ -1,0 +1,54 @@
+# Changelog
+
+All notable changes to StatLab are documented in this file.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
+follow [Semantic Versioning](https://semver.org/).
+
+## [0.9.0] - Unreleased
+
+First public release.
+
+### Analyses
+
+- Columns: descriptive statistics and Shapiro-Wilk normality test; Student, Welch and paired t tests;
+  Mann-Whitney; Wilcoxon; one-way ANOVA with Tukey, Dunnett, Šidák, Holm-Šidák and Bonferroni;
+  Welch ANOVA with Games-Howell; Kruskal-Wallis with Dunn; repeated-measures ANOVA with
+  Geisser-Greenhouse correction; Friedman with Dunn; one-sample tests against a theoretical value.
+- Repeated-measures ANOVA: paired Dunnett comparisons against a control (multivariate t distribution,
+  as in Prism), in addition to Šidák, Holm-Šidák and Bonferroni.
+- Exact P values, also with ties, for Mann-Whitney (smaller group up to 100 values), Friedman
+  (small and medium tables) and Spearman (up to 9 pairs). The results table states whether each
+  P value is exact or approximate.
+- XY: linear regression; four-parameter and standard-slope dose-response; exponential decay,
+  one-phase association and exponential growth; Michaelis-Menten; extra sum-of-squares F test to
+  compare curves; interpolation from a standard curve.
+- Grouped: two-way ANOVA (type III), with or without interaction; two-way repeated-measures ANOVA,
+  mixed design or both factors repeated.
+- SuperPlot analysis of nested data, nested ANOVA and variance decomposition.
+- Correlation (Pearson, Spearman), volcano plot with Benjamini-Hochberg FDR, Kaplan-Meier survival
+  with log-rank and Gehan-Breslow-Wilcoxon tests and hazard ratio.
+
+### Interpretation and checks
+
+- Plain-language interpretation of results with 95% confidence intervals and effect sizes
+  (Hedges g, d_z, rank-biserial r, η²), including the correct reading of non-significant results.
+- Effect sizes for each cell comparison in two-way ANOVA; hazard ratios also expressed as percent
+  change in risk.
+- Design checks for common mistakes (n = 2, underpowered nonparametric tests, row-normalized
+  controls used as groups, technical replicates counted as biological ones).
+
+### Figures and interface
+
+- Bar, scatter, box, violin and grouped graphs, XY fits and Kaplan-Meier curves with significance
+  annotations; export to PNG, TIFF (600 dpi), SVG and PDF with editable text.
+- Multi-panel figures with panel letters, journal column widths and uniform font size.
+- Interface in English and Italian; projects independent of the interface language.
+- Tables start empty; every section has a "Load the example" button with invented data.
+- Projects saved as JSON files and automatic backup of recent sessions.
+
+### Validation
+
+- 129 automated tests: NIST Statistical Reference Datasets, published analyses of public R datasets,
+  GraphPad Prism results on the Babraham Institute course exercises, and comparison with scipy,
+  statsmodels, scikit-posthocs and pingouin.
+- Continuous integration on Linux and macOS with Python 3.11, 3.12 and 3.13.

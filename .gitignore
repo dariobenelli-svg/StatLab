@@ -1,0 +1,23 @@
+# Personal data and local state: never publish
+autosalvataggi/
+preferenze.json
+*.statlab
+
+# App created locally by "Crea app StatLab (Mac).command"
+StatLab.app/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Operating systems
+.DS_Store
+Thumbs.db
+
+# Local tool settings and downloads
+.agents/
+.claude/
+*.zip

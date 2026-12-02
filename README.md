@@ -165,9 +165,10 @@ the GitHub page gives the reference in APA and BibTeX format, from the [CITATION
 
 ## Development and AI assistance
 
-StatLab was designed by Dario Benelli and developed with the assistance of Claude (Anthropic), an AI
-model, for writing code, documentation and translations. All statistical methods were chosen by the
-author, and every result is checked against independent references (see [Validation](#validation)).
+StatLab was designed by Dario Benelli and developed with the assistance of Claude Opus 5.5 (Anthropic) for
+writing code, documentation and translations. All design decisions, including the choice of statistical
+methods, were made or approved by the author, and every result is checked against independent references
+(see [Validation](#validation)).
 
 ## License
 

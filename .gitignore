@@ -21,3 +21,6 @@ Thumbs.db
 .agents/
 .claude/
 *.zip
+
+# Babraham course data, downloaded by tests/test_prism.py (non-commercial licence)
+tests/.dati_babraham/

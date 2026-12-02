@@ -49,6 +49,14 @@ Other features:
 - Excel and CSV import, pasting directly from Excel (including comma decimal separators), Excel export
   of all results.
 
+## User guide
+
+StatLab includes a step-by-step guide for first-time users, in the **❓ Guide** section of the app: one
+chapter for each section, with example data to copy and paste, how to read every line of the results,
+common mistakes, and a glossary. It is available in English and Italian, following the interface language.
+The chapters are Markdown files in the [`guida`](guida) folder ([English](guida/en), [Italian](guida/it))
+and can also be read here on GitHub.
+
 ## Installation
 
 1. Install **Python 3.11 or later** from <https://www.python.org/downloads/>.
@@ -90,7 +98,7 @@ Every section has a **Load the example** button with a small invented dataset.
 
 ## Validation
 
-The `tests` folder contains 129 automated tests, which run automatically on Linux and macOS
+The `tests` folder contains 142 automated tests, which run automatically on Linux and macOS
 at every change to the code (`.github/workflows/tests.yml`).
 
 - **NIST Statistical Reference Datasets** (`tests/test_nist.py`): 34 datasets with certified values for
@@ -105,7 +113,9 @@ at every change to the code (`.github/workflows/tests.yml`).
   the published R output.
 - **GraphPad Prism** (`tests/test_prism.py`): results of the exercises of the Babraham Institute course
   "Introduction to Statistics with GraphPad Prism", including Mann-Whitney with ties, Spearman, Friedman
-  with Dunn and repeated-measures ANOVA with Dunnett.
+  with Dunn and repeated-measures ANOVA with Dunnett. The course data are not included in this repository
+  (see [Third-party data](#third-party-data-used-in-the-tests)): the test downloads them from the Babraham
+  website and is skipped if they cannot be obtained.
 - **Reference libraries** (`tests/test_validazione.py`): comparison with scipy, statsmodels,
   scikit-posthocs and pingouin.
 
@@ -141,10 +151,12 @@ parameters and import of Prism `.pzfx` files are not yet available.
   (<https://www.itl.nist.gov/div898/strd/>), a work of the U.S. Government.
 - `tests/dati_pubblici/`: datasets distributed with R (packages `datasets` and `survival`), from their
   original publications as cited in the R documentation.
-- `tests/test_prism.py`: data and Prism results from the Babraham Bioinformatics course
+- `tests/test_prism.py`: Prism results from the Babraham Bioinformatics course
   "Introduction to Statistics with GraphPad Prism" by Anne Segonds-Pichon
-  (<https://www.bioinformatics.babraham.ac.uk/training.html>), distributed under the Creative Commons
-  Attribution-NonCommercial-ShareAlike licence.
+  (<https://www.bioinformatics.babraham.ac.uk/training.html>). The course data are distributed under a
+  Creative Commons non-commercial licence and are therefore **not** redistributed here: the test downloads
+  them at run time into `tests/.dati_babraham/` (excluded from the repository), or reads a local copy
+  indicated by the environment variable `STATLAB_BABRAHAM_ZIP`.
 
 ## Development and AI assistance
 

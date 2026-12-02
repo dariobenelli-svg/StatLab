@@ -8,17 +8,21 @@ on:
 
 jobs:
   test:
-    name: ${{ matrix.os }}, Python ${{ matrix.python }}${{ matrix.pandas && format(', pandas {0}', matrix.pandas) || '' }}
+    name: ${{ matrix.os }}, Python ${{ matrix.python }}${{ matrix.pandas != 'latest' && format(', pandas {0}', matrix.pandas) || '' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest]
         python: ["3.11", "3.12", "3.13"]
+        pandas: ["latest"]
+        # Each entry below changes at least one value of the base matrix, so GitHub adds it as a
+        # separate job instead of merging it into an existing one.
         include:
           # the author's platform
           - os: macos-latest
             python: "3.13"
+            pandas: "latest"
           # previous major version of pandas
           - os: ubuntu-latest
             python: "3.12"
@@ -39,7 +43,7 @@ jobs:
           pip install -r requirements-test.txt
 
       - name: Pin pandas version
-        if: matrix.pandas
+        if: matrix.pandas != 'latest'
         run: pip install "pandas${{ matrix.pandas }}"
 
       - name: Show versions
@@ -48,4 +52,4 @@ jobs:
       - name: Run tests
         env:
           MPLBACKEND: Agg
-        run: python -m pytest tests -q
+        run: python -m pytest tests -q -rs

@@ -8,6 +8,7 @@ import copy
 import io
 import re
 import uuid
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -65,6 +66,7 @@ st.markdown("""
 <style>
 .block-container {padding-top: 1.6rem; padding-bottom: 2rem;}
 div[data-testid="stMetricValue"] {font-size: 1.6rem;}
+pre code {tab-size: 16; -moz-tab-size: 16;}
 .statlab-test {background:#eef4fb;border-left:4px solid #0072B2;padding:.6rem .9rem;border-radius:4px;margin:.4rem 0 .8rem 0;}
 </style>""", unsafe_allow_html=True)
 
@@ -709,11 +711,20 @@ def section_xy():
                 yy = sc.to_numeric(pd.Series([ln for ln in txt.splitlines() if ln.strip()], dtype="string")).to_numpy(float)
                 if len(yy):
                     out = pd.DataFrame({"Y": yy})
+                    xr = x_fit[np.isfinite(x_fit)]
                     for name, f in fits.items():
                         xv = f.interpolate(yy)
                         out[f"X ({name})"] = 10 ** xv if xlogt else xv
+                        lo, hi = sorted(float(v) for v in f.predict(np.array([xr.min(), xr.max()])))
+                        inside = (yy >= lo) & (yy <= hi)
+                        col = t("Entro gli standard?") if len(fits) == 1 else t("Entro gli standard ({v0})?", v0=name)
+                        out[col] = np.where(inside, t("sì"), t("no: estrapolato"))
                     st.dataframe(tdf(out), hide_index=True, width="stretch")
                     st.caption(t("I valori di Y fuori dal range della curva danno n.d. o stime poco affidabili."))
+                    if (out.filter(like="?") == t("no: estrapolato")).any().any():
+                        st.warning(t("Alcuni valori cadono fuori dal range degli standard: il risultato è un'estrapolazione "
+                                     "e può essere molto impreciso. Conviene diluire il campione (o concentrarlo) e "
+                                     "ripetere la misura."))
                     tables["Interpolazione"] = out
             st.download_button(t("⬇️ Scarica i risultati in Excel"), sc.to_excel({tx(k): tdf(v) for k, v in tables.items()}), file_name="StatLab_XY.xlsx",
                                key="xy_dlx")
@@ -1315,56 +1326,53 @@ def _panel_title(p):
     return ba.arguments.get("title", "") or ""
 
 
+GUIDE_DIR = Path(__file__).resolve().parent / "guida"
+
+
+def guide_chapters(lang: str) -> dict:
+    """Capitoli della guida per lingua: {numero: (titolo, testo)}. I file si chiamano NN_nome.md e il
+    numero NN è lo stesso in tutte le lingue; se una lingua non ha la guida si usa l'inglese, la lingua
+    principale, e in mancanza di questo l'italiano."""
+    folder = next((GUIDE_DIR / c for c in (lang, "en", "it") if any((GUIDE_DIR / c).glob("*.md"))),
+                  GUIDE_DIR / lang)
+    out = {}
+    for f in sorted(folder.glob("*.md")):
+        num = f.name.split("_", 1)[0]
+        text = f.read_text(encoding="utf-8")
+        first, _, body = text.partition("\n")
+        out[num] = (first.lstrip("# ").strip(), body.strip())
+    return out
+
+
+def _goto_chapter(num):
+    st.session_state["help_ch"] = num
+
+
 def section_help():
-    st.markdown(t("""
-### Come scegliere il test
-
-| Situazione | Dati gaussiani | Dati non gaussiani |
-|---|---|---|
-| 2 gruppi indipendenti | Test t (Welch se le varianze differiscono) | Mann-Whitney |
-| 2 gruppi appaiati | Test t appaiato | Wilcoxon |
-| ≥ 3 gruppi indipendenti | ANOVA a una via + Tukey, Dunnett, Šidák… (Welch + Games-Howell se le varianze differiscono) | Kruskal-Wallis + Dunn |
-| ≥ 3 condizioni sugli stessi soggetti | ANOVA per misure ripetute (Geisser-Greenhouse) | Friedman + Dunn |
-| 2 fattori (es. tempo × genotipo) | ANOVA a due vie | (non disponibile) |
-| Dose-risposta, cinetiche, retta di taratura | Regressione lineare o non lineare (sezione XY) | |
-| Tempo all'evento | Kaplan-Meier + log-rank (sezione Sopravvivenza) | |
-| 2 fattori con misure ripetute (es. stessi animali nel tempo) | ANOVA a due vie per misure ripetute (disegno misto o entrambi ripetuti) | |
-| Relazione tra due misure sugli stessi campioni | Correlazione di Pearson | Correlazione di Spearman |
-| Molte cellule (o pozzetti) per esperimento | SuperPlot: test sulle medie degli esperimenti, ANOVA annidata | Test sulle mediane degli esperimenti |
-| Migliaia di geni o proteine, due condizioni | Volcano plot con t test per riga e FDR (Benjamini-Hochberg) | |
-
-**Tabelle raggruppate**: puoi incollarle come in Prism (una riga per livello del primo fattore, i gruppi
-del secondo fattore in colonne adiacenti con le repliche) oppure in formato lungo. Con le misure ripetute,
-StatLab deduce i soggetti dalla posizione delle repliche, come fa Prism.
-
-**Controlli sul disegno**: StatLab segnala i problemi più frequenti, come gruppi con n = 2, test non
-parametrici che con quei numeri non possono mai risultare significativi, un controllo normalizzato riga per
-riga usato come gruppo e repliche tecniche contate come biologiche. Non bloccano l'analisi: sono un secondo
-paio d'occhi.
-
-**Normalizzazioni** (schede Colonne e Raggruppate): percentuale del controllo, fold change, log₂ fold
-change. Se normalizzi *riga per riga* (ogni esperimento sul proprio controllo), il controllo vale
-sempre 100% o 1 e non ha variabilità: in quel caso si confrontano i trattati con il valore teorico
-(test t a un campione), non con il controllo.
-
-**Quale post hoc?** Tukey se ti interessano tutti i confronti; Dunnett se confronti ogni gruppo
-con un solo controllo (più potente, perché fa meno confronti); Šidák o Holm-Šidák per un insieme
-di confronti scelti; Bonferroni è il più conservativo.
-
-**Significatività**: ns P ≥ 0.05; \\* P < 0.05; \\*\\* P < 0.01; \\*\\*\\* P < 0.001; \\*\\*\\*\\* P < 0.0001.
-
-**Grafici per le riviste**: l'SVG e il PDF mantengono il testo modificabile (Illustrator, Inkscape);
-il TIFF a 600 dpi è il formato richiesto più spesso in fase di invio.
-
-**Figura a più pannelli**: sotto ogni grafico c'è **➕ Aggiungi alla figura**. Nella sezione 🖼️ Figura scegli
-la larghezza (una colonna 8,5 cm, pagina intera 17,4 cm), il numero di colonne e il corpo del testo, che
-diventa uguale in tutti i pannelli come chiedono le riviste. Ogni pannello è una copia del grafico nel momento
-in cui l'hai aggiunto.
-
-**Avvertenza**: i calcoli sono stati confrontati con scipy, statsmodels, scikit-posthocs e pingouin
-(vedi la cartella `tests`). Per un lavoro da pubblicare conviene comunque ricontrollare almeno
-un'analisi chiave con un secondo software.
-"""))
+    chapters = guide_chapters(i18n.lang())
+    if not chapters:
+        st.warning(t("La guida non è stata trovata nella cartella «guida»."))
+        return
+    nums = list(chapters)
+    if st.session_state.get("help_ch") not in nums:
+        st.session_state["help_ch"] = nums[0]
+    left, right = st.columns([1, 3.2], gap="large")
+    with left:
+        st.radio(t("Capitoli"), nums, key="help_ch", format_func=lambda n: chapters[n][0])
+    with right:
+        num = st.session_state["help_ch"]
+        title, body = chapters[num]
+        st.markdown(f"## {title}")
+        st.markdown(body)
+        i = nums.index(num)
+        st.divider()
+        a, b = st.columns(2)
+        if i > 0:
+            a.button("◀ " + chapters[nums[i - 1]][0], key="help_b1", on_click=_goto_chapter, args=(nums[i - 1],),
+                     width="stretch")
+        if i < len(nums) - 1:
+            b.button(chapters[nums[i + 1]][0] + " ▶", key="help_b2", on_click=_goto_chapter, args=(nums[i + 1],),
+                     width="stretch")
 
 
 # =============================================================== layout

@@ -45,10 +45,16 @@ First public release.
 - Interface in English and Italian; projects independent of the interface language.
 - Tables start empty; every section has a "Load the example" button with invented data.
 - Projects saved as JSON files and automatic backup of recent sessions.
+- Interpolation from a standard curve flags values outside the range of the standards (extrapolation).
+
+### Documentation
+
+- Step-by-step user guide inside the app (❓ Guide section), with one chapter per section, example
+  data to copy and paste, how to read the results, common mistakes and a glossary, in English and Italian.
 
 ### Validation
 
-- 129 automated tests: NIST Statistical Reference Datasets, published analyses of public R datasets,
+- 142 automated tests: NIST Statistical Reference Datasets, published analyses of public R datasets,
   GraphPad Prism results on the Babraham Institute course exercises, and comparison with scipy,
-  statsmodels, scikit-posthocs and pingouin.
-- Continuous integration on Linux and macOS with Python 3.11, 3.12 and 3.13.
+  statsmodels, scikit-posthocs and pingouin. Tests never modify the user's saved sessions or preferences.
+- Continuous integration on Linux and macOS with Python 3.11, 3.12 and 3.13, and with pandas 2 and 3.

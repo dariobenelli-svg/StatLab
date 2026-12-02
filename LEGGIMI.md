@@ -34,6 +34,10 @@ dalle volte successive parte in pochi secondi. L'app si apre da sola nel browser
 
 In alternativa, da terminale: `pip install -r requirements.txt` e poi `streamlit run app.py`.
 
+## La guida
+
+Nella sezione **❓ Guida** del programma c'è una guida passo per passo pensata per chi usa StatLab per la prima volta: un capitolo per ogni sezione, con dati d'esempio da copiare e incollare, la spiegazione di ogni riga dei risultati, gli errori più comuni e un glossario. La guida è in inglese e in italiano e segue la lingua dell'interfaccia (l'inglese è la lingua predefinita). I capitoli sono file di testo nella cartella `guida`.
+
 ## Cosa fa
 
 | Scheda | Analisi |
@@ -80,7 +84,7 @@ La virgola decimale degli Excel in italiano viene riconosciuta.
 
 ## Affidabilità dei calcoli
 
-La cartella `tests` contiene 129 test, tra cui il confronto con 7 analisi pubblicate su dati pubblici (cartella `tests/dati_pubblici`: sleep, PlantGrowth, ToothGrowth, InsectSprays, RoundingTimes, aml, Puromycin) e con i risultati di GraphPad Prism su esercizi del corso Babraham (`tests/test_prism.py`: Mann-Whitney con valori pari, Spearman, Friedman con Dunn, ANOVA per misure ripetute con Dunnett).
+La cartella `tests` contiene 142 test, tra cui il confronto con 7 analisi pubblicate su dati pubblici (cartella `tests/dati_pubblici`: sleep, PlantGrowth, ToothGrowth, InsectSprays, RoundingTimes, aml, Puromycin) e con i risultati di GraphPad Prism su esercizi del corso Babraham (`tests/test_prism.py`: Mann-Whitney con valori pari, Spearman, Friedman con Dunn, ANOVA per misure ripetute con Dunnett). I dati del corso Babraham hanno una licenza non commerciale e non sono inclusi: il test li scarica dal sito Babraham e, se non ci riesce, viene saltato. I test non modificano mai le sessioni salvate né le preferenze.
 
 * `test_validazione.py`: confronto con scipy, statsmodels, scikit-posthocs e pingouin.
 * `test_nist.py`: confronto con i valori certificati dei **NIST Statistical Reference Datasets**

@@ -70,8 +70,8 @@ downloads them at run time.
 
 ScanCode recognises licence texts, licence references and copyright statements. A fragment of code copied
 **without** its licence header or copyright notice would not be detected by this method. To cover that case,
-a snippet-matching scan against a database of open-source code (SCANOSS) is run by the `provenance`
-workflow of this repository; its results are reported below.
+a snippet-matching scan against a database of open-source code (SCANOSS) is included in the `provenance`
+workflow of this repository; at the date of this report it could not be completed (see below).
 
 Short, generic statements that any programmer would write in the same way (reading a file, formatting a
 number, calling a library function) can resemble existing code without being copied and are not protected
@@ -81,7 +81,18 @@ their own licences, not copied into the repository.
 
 ## Snippet matching (SCANOSS)
 
-To be completed with the results of the `provenance` workflow.
+A snippet-matching scan with [SCANOSS](https://www.scanoss.com) (scanoss-py 1.54.3, which queries the
+free OSSKB knowledge base at `api.osskb.org`) was attempted on 2 December 2026, on the same set of tracked
+files:
+
+- from GitHub Actions, through the `provenance` workflow: the service answered "OSSKB is at capacity"
+  (HTTP 504) and, on a second run, "Rate limit exceeded" (HTTP 503) for the shared GitHub runners;
+- from the author's own computer: the service again answered "OSSKB is at capacity" (HTTP 504) for every
+  request.
+
+No result was therefore obtained, and **this report makes no claim based on snippet matching**. The
+`provenance` workflow is kept in the repository so that the scan can be repeated by anyone when the
+service is available; this section will be updated with its results.
 
 ## How to reproduce
 

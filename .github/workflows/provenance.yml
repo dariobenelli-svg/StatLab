@@ -62,7 +62,7 @@ jobs:
 
           import os
           print("\n## SCANOSS\n")
-          if not os.path.exists("scanoss.json"):
+          if not os.path.exists("scanoss.json") or os.path.getsize("scanoss.json") == 0:
               print("SCANOSS could not run (the free OSSKB service did not answer). "
                     "Repeat the run later with Re-run jobs.")
               raise SystemExit(0)

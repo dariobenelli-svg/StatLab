@@ -158,6 +158,11 @@ parameters and import of Prism `.pzfx` files are not yet available.
   them at run time into `tests/.dati_babraham/` (excluded from the repository), or reads a local copy
   indicated by the environment variable `STATLAB_BABRAHAM_ZIP`.
 
+## How to cite
+
+If you use StatLab in your research, please cite it. The **Cite this repository** button on the right of
+the GitHub page gives the reference in APA and BibTeX format, from the [CITATION.cff](CITATION.cff) file.
+
 ## Development and AI assistance
 
 StatLab was designed by Dario Benelli and developed with the assistance of Claude (Anthropic), an AI

@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use StatLab in your research, please cite it as below."
+type: software
+title: "StatLab: free, open-source statistics and graphing for the biology lab"
+abstract: >-
+  StatLab is a point-and-click application for the statistical analyses that
+  wet-lab biologists run every day: t tests, ANOVA with post hoc tests,
+  nonparametric tests with exact P values, two-way and repeated-measures ANOVA,
+  dose-response and other nonlinear curves, SuperPlots for nested data,
+  correlation, volcano plots and Kaplan-Meier survival analysis, with a
+  plain-language interpretation of every result and publication-ready
+  multi-panel figures. It runs locally in the web browser and is validated
+  against the NIST Statistical Reference Datasets, published analyses of
+  public datasets and GraphPad Prism results.
+authors:
+  - given-names: Dario
+    family-names: Benelli
+    affiliation: "Department of Molecular Medicine, Sapienza University of Rome, Italy"
+    orcid: "https://orcid.org/0000-0002-1488-8392"
+version: 0.9.0
+license: AGPL-3.0-only
+repository-code: "https://github.com/dariobenelli-svg/StatLab"
+keywords:
+  - statistics
+  - biology
+  - laboratory
+  - data analysis
+  - graphing
+  - ANOVA
+  - nonlinear regression
+  - SuperPlot
+  - survival analysis
+  - Streamlit

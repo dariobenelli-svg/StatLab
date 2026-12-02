@@ -104,8 +104,11 @@ def test_tabelle_tradotte_con_ogni_tipo_di_testo(code, dtype):
     i18n.set_lang(code)
     df = pd.DataFrame({"Parametro": ["H di Kruskal-Wallis", "Rango medio A"], "Valore": ["54.69", "52.17"]})
     df["Parametro"] = df["Parametro"].astype(dtype)
-    with pd.option_context("future.infer_string", True):
+    if int(pd.__version__.split(".")[0]) >= 3:      # in pandas 3 il tipo «str» è già il predefinito
         df2 = pd.DataFrame({"Parametro": ["H di Kruskal-Wallis", "Rango medio A"]})
+    else:                                            # in pandas 2 va attivato con l'opzione apposita
+        with pd.option_context("future.infer_string", True):
+            df2 = pd.DataFrame({"Parametro": ["H di Kruskal-Wallis", "Rango medio A"]})
     for d in (df, df2):
         shown = i18n.tdf(d)
         cat = i18n.catalog(code)

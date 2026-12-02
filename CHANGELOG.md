@@ -4,7 +4,7 @@ All notable changes to StatLab are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
-## [0.9.0] - Unreleased
+## [0.9.0] - 2026-12-02
 
 First public release.
 
@@ -58,3 +58,5 @@ First public release.
   GraphPad Prism results on the Babraham Institute course exercises, and comparison with scipy,
   statsmodels, scikit-posthocs and pingouin. Tests never modify the user's saved sessions or preferences.
 - Continuous integration on Linux and macOS with Python 3.11, 3.12 and 3.13, and with pandas 2 and 3.
+
+[0.9.0]: https://github.com/dariobenelli-svg/StatLab/releases/tag/v0.9.0

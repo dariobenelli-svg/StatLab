@@ -4,6 +4,14 @@ All notable changes to StatLab are documented in this file.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and version numbers
 follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- The macOS test job runs weekly and on demand instead of at every push, because of long queues for
+  GitHub-hosted macOS runners; Linux jobs still run at every push and pull request.
+- DOI badge and citation with the Zenodo concept DOI (10.5281/zenodo.24747160).
+
 ## [0.9.0] - 2026-12-02
 
 First public release.
@@ -58,5 +66,6 @@ First public release.
   GraphPad Prism results on the Babraham Institute course exercises, and comparison with scipy,
   statsmodels, scikit-posthocs and pingouin. Tests never modify the user's saved sessions or preferences.
 - Continuous integration on Linux and macOS with Python 3.11, 3.12 and 3.13, and with pandas 2 and 3.
+- Archived on Zenodo: https://doi.org/10.5281/zenodo.24747161
 
 [0.9.0]: https://github.com/dariobenelli-svg/StatLab/releases/tag/v0.9.0

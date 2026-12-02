@@ -1,31 +1,29 @@
-# Runs the StatLab test suite at every push and pull request.
+# Runs the StatLab test suite.
+# Linux: at every push and pull request. macOS: every Monday and on demand (Actions > tests > Run workflow),
+# because GitHub-hosted macOS runners often have long queues.
 name: tests
 
 on:
   push:
   pull_request:
   workflow_dispatch:
+  schedule:
+    - cron: "17 4 * * 1"   # Mondays, 04:17 UTC
 
 jobs:
-  test:
-    name: ${{ matrix.os }}, Python ${{ matrix.python }}${{ matrix.pandas != 'latest' && format(', pandas {0}', matrix.pandas) || '' }}
-    runs-on: ${{ matrix.os }}
+  linux:
+    name: ubuntu-latest, Python ${{ matrix.python }}${{ matrix.pandas != 'latest' && format(', pandas {0}', matrix.pandas) || '' }}
+    runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest]
         python: ["3.11", "3.12", "3.13"]
         pandas: ["latest"]
-        # Each entry below changes at least one value of the base matrix, so GitHub adds it as a
-        # separate job instead of merging it into an existing one.
+        # This entry changes a value of the base matrix, so GitHub adds it as a separate job
+        # instead of merging it into an existing one.
         include:
-          # the author's platform
-          - os: macos-latest
-            python: "3.13"
-            pandas: "latest"
           # previous major version of pandas
-          - os: ubuntu-latest
-            python: "3.12"
+          - python: "3.12"
             pandas: "<3"
 
     steps:
@@ -45,6 +43,33 @@ jobs:
       - name: Pin pandas version
         if: matrix.pandas != 'latest'
         run: pip install "pandas${{ matrix.pandas }}"
+
+      - name: Show versions
+        run: python -c "import sys, numpy, pandas, scipy, statsmodels, streamlit; print(sys.version); print('numpy', numpy.__version__, '| pandas', pandas.__version__, '| scipy', scipy.__version__, '| statsmodels', statsmodels.__version__, '| streamlit', streamlit.__version__)"
+
+      - name: Run tests
+        env:
+          MPLBACKEND: Agg
+        run: python -m pytest tests -q -rs
+
+  macos:
+    name: macos-latest, Python 3.13
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-test.txt
 
       - name: Show versions
         run: python -c "import sys, numpy, pandas, scipy, statsmodels, streamlit; print(sys.version); print('numpy', numpy.__version__, '| pandas', pandas.__version__, '| scipy', scipy.__version__, '| statsmodels', statsmodels.__version__, '| streamlit', streamlit.__version__)"

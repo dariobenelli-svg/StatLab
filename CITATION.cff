@@ -20,6 +20,14 @@ authors:
 version: 0.9.0
 date-released: "2026-12-02"
 license: AGPL-3.0-only
+doi: 10.5281/zenodo.24747160
+identifiers:
+  - type: doi
+    value: 10.5281/zenodo.24747160
+    description: "Concept DOI: all versions of StatLab (resolves to the latest version)"
+  - type: doi
+    value: 10.5281/zenodo.24747161
+    description: "DOI of version 0.9.0"
 repository-code: "https://github.com/dariobenelli-svg/StatLab"
 keywords:
   - statistics

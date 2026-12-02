@@ -1,5 +1,9 @@
 # StatLab
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24747160.svg)](https://doi.org/10.5281/zenodo.24747160)
+[![tests](https://github.com/dariobenelli-svg/StatLab/actions/workflows/tests.yml/badge.svg)](https://github.com/dariobenelli-svg/StatLab/actions/workflows/tests.yml)
+[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+
 **Free, open-source statistics and graphing for the biology lab.**
 
 StatLab is a point-and-click application for the analyses that wet-lab biologists run every day:
@@ -98,8 +102,8 @@ Every section has a **Load the example** button with a small invented dataset.
 
 ## Validation
 
-The `tests` folder contains 142 automated tests, which run automatically on Linux and macOS
-at every change to the code (`.github/workflows/tests.yml`).
+The `tests` folder contains 142 automated tests (`.github/workflows/tests.yml`). They run automatically on
+Linux at every change to the code, and on macOS once a week.
 
 - **NIST Statistical Reference Datasets** (`tests/test_nist.py`): 34 datasets with certified values for
   ANOVA, univariate statistics, linear and nonlinear regression. StatLab reproduces 12-15 significant digits
@@ -160,8 +164,14 @@ parameters and import of Prism `.pzfx` files are not yet available.
 
 ## How to cite
 
-If you use StatLab in your research, please cite it. The **Cite this repository** button on the right of
-the GitHub page gives the reference in APA and BibTeX format, from the [CITATION.cff](CITATION.cff) file.
+If you use StatLab in your research, please cite it:
+
+> Benelli, D. StatLab: free, open-source statistics and graphing for the biology lab. Zenodo.
+> https://doi.org/10.5281/zenodo.24747160
+
+This DOI always points to the latest version; each version also has its own DOI, listed on the
+[Zenodo record](https://doi.org/10.5281/zenodo.24747160). The **Cite this repository** button on the right
+of the GitHub page gives the reference in APA and BibTeX format, from the [CITATION.cff](CITATION.cff) file.
 
 ## Development and AI assistance
 

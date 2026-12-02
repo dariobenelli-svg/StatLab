@@ -16,13 +16,50 @@ import stats_core as sc  # noqa: E402
 from i18n import t as tr  # noqa: E402
 
 plt.rcParams.update({
-    "font.family": "sans-serif",
-    "font.sans-serif": ["Arial", "Helvetica", "Liberation Sans", "DejaVu Sans"],
     "svg.fonttype": "none",       # testo modificabile in Illustrator / Inkscape
     "pdf.fonttype": 42,
     "axes.unicode_minus": False,
     "mathtext.default": "regular",  # pedici e apici con lo stesso carattere del testo
 })
+
+# Caratteri proposti per i grafici. Per ognuno, le alternative con le stesse metriche da usare se il
+# carattere non è installato (Liberation e Carlito sono metricamente compatibili con Arial, Times e Calibri).
+FONTS = {
+    "Arial": ["Liberation Sans", "Arimo", "Helvetica"],
+    "Helvetica": ["Helvetica Neue", "Arial", "Liberation Sans"],
+    "Calibri": ["Carlito"],
+    "Verdana": [],
+    "Times New Roman": ["Times", "Liberation Serif", "Tinos"],
+    "Georgia": ["Gelasio"],
+}
+SERIF = {"Times New Roman", "Georgia"}
+DEFAULT_FONT = "Arial"
+
+
+def available_fonts() -> set:
+    from matplotlib import font_manager
+    return {f.name for f in font_manager.fontManager.ttflist}
+
+
+def set_font(name: str) -> str:
+    """Imposta il carattere di tutti i testi dei grafici (compresi pedici e apici) e restituisce il carattere
+    effettivamente usato: quello scelto se è installato, altrimenti un'alternativa equivalente."""
+    name = (name or DEFAULT_FONT).strip()
+    have = available_fonts()
+    generic = "DejaVu Serif" if name in SERIF else "DejaVu Sans"
+    used = next((f for f in [name, *FONTS.get(name, [])] if f in have), generic)
+    plt.rcParams.update({
+        "font.family": [used, generic],
+        "mathtext.fontset": "custom",
+        "mathtext.rm": used,
+        "mathtext.it": f"{used}:italic",
+        "mathtext.bf": f"{used}:bold",
+        "mathtext.sf": used,
+        "mathtext.cal": used,
+        "mathtext.tt": used,
+    })
+    return used
+
 
 _SUB = str.maketrans("₀₁₂₃₄₅₆₇₈₉", "0123456789")
 _SUP = str.maketrans("⁰¹²³⁴⁵⁶⁷⁸⁹⁻", "0123456789-")
@@ -718,3 +755,6 @@ def compose(panels, width_cm=17.4, ncols=2, row_h_cm=7.0, fs=8, letters="A, B, C
             except Exception:
                 pass
     return fig
+
+
+set_font(DEFAULT_FONT)

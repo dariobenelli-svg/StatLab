@@ -6,6 +6,14 @@ follow [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Choice of font for graphs and multi-panel figures (Arial, Helvetica, Calibri, Verdana, Times New Roman,
+  Georgia or any installed font), applied also to subscripts and superscripts and kept in SVG and PDF files.
+  If the font is not installed, an equivalent font is used and the user is told.
+- Linux launchers: `Crea icona StatLab (Linux).sh` adds StatLab to the applications menu (start with a click,
+  quit from the icon's menu); `Avvia StatLab (Linux).sh` runs it from a terminal. Tested automatically on Linux.
+
 ### Changed
 
 - The macOS test job runs weekly and on demand instead of at every push, because of long queues for

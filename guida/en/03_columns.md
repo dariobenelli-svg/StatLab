@@ -104,6 +104,7 @@ In the **📈 Graph** tab:
 - **Show significance on the graph**: adds the lines with the asterisks of the multiple comparisons. **Significant comparisons only** avoids cluttering the graph with "ns".
 - **Color palette**: the default, Okabe-Ito, is readable also by people with color vision deficiency. In **🎨 Colors of individual groups** you can change the color of each group.
 - **Width (cm)**, **Height (cm)**, **Text size**: the actual size of the figure.
+- **Font**: Arial, Helvetica, Calibri, Verdana, Times New Roman or Georgia; with **Other installed font…** you can type the name of any font installed on the computer. Choose the font of the text of the paper or the one required by the journal: it applies to all the text in the graph, including subscripts and superscripts. If the font is not installed, StatLab says so and uses an equivalent font. The font is written into the SVG and PDF files, so the text stays editable in the same font.
 - Under **More options**: logarithmic Y axis, label rotation, point size, Y axis limits.
 
 Below the graph choose the format to download:

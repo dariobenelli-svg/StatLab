@@ -8,7 +8,7 @@ La connessione a internet serve solo alla prima installazione, per scaricare le 
 
 ## Installazione (una volta sola)
 
-1. Installa **Python 3.10 o successivo** da <https://www.python.org/downloads/>.
+1. Installa **Python 3.11 o successivo** da <https://www.python.org/downloads/>.
    Su Windows, nella prima schermata dell'installer, spunta **"Add python.exe to PATH"**.
 2. Estrai questa cartella dove preferisci (per esempio in Documenti).
 
@@ -22,11 +22,24 @@ La connessione a internet serve solo alla prima installazione, per scaricare le 
 
 Se sposti la cartella StatLab, esegui di nuovo il punto 1.
 
+## Avvio come applicazione su Linux (consigliato)
+
+1. Controlla che ci sia Python 3.11 o successivo con il modulo `venv`. Su Debian e Ubuntu:
+   `sudo apt install python3 python3-venv`.
+2. Una sola volta, apri un terminale nella cartella di StatLab e scrivi:
+   `bash "Crea icona StatLab (Linux).sh"`. Lo script installa i componenti e aggiunge StatLab, con la sua
+   icona, al menu delle applicazioni (standard freedesktop: GNOME, KDE, Xfce, Cinnamon e altri).
+3. Clic sull'icona: StatLab si apre nel browser, senza finestra del terminale.
+   Per chiuderlo: clic destro sull'icona > Chiudi StatLab.
+
+Se sposti la cartella StatLab, esegui di nuovo il punto 2.
+
 ## Avvio con il Terminale
 
 * **Windows**: doppio clic su `Avvia StatLab (Windows).bat`
 * **Mac**: doppio clic su `Avvia StatLab (Mac).command`
   (la prima volta: clic destro, Apri, poi conferma)
+* **Linux**: in un terminale, nella cartella di StatLab, `bash "Avvia StatLab (Linux).sh"`
 
 Al primo avvio vengono scaricati i componenti necessari (qualche minuto, serve la rete);
 dalle volte successive parte in pochi secondi. L'app si apre da sola nel browser all'indirizzo
@@ -84,7 +97,7 @@ La virgola decimale degli Excel in italiano viene riconosciuta.
 
 ## Affidabilità dei calcoli
 
-La cartella `tests` contiene 142 test, tra cui il confronto con 7 analisi pubblicate su dati pubblici (cartella `tests/dati_pubblici`: sleep, PlantGrowth, ToothGrowth, InsectSprays, RoundingTimes, aml, Puromycin) e con i risultati di GraphPad Prism su esercizi del corso Babraham (`tests/test_prism.py`: Mann-Whitney con valori pari, Spearman, Friedman con Dunn, ANOVA per misure ripetute con Dunnett). I dati del corso Babraham hanno una licenza non commerciale e non sono inclusi: il test li scarica dal sito Babraham e, se non ci riesce, viene saltato. I test non modificano mai le sessioni salvate né le preferenze.
+La cartella `tests` contiene 151 test, tra cui il confronto con 7 analisi pubblicate su dati pubblici (cartella `tests/dati_pubblici`: sleep, PlantGrowth, ToothGrowth, InsectSprays, RoundingTimes, aml, Puromycin) e con i risultati di GraphPad Prism su esercizi del corso Babraham (`tests/test_prism.py`: Mann-Whitney con valori pari, Spearman, Friedman con Dunn, ANOVA per misure ripetute con Dunnett). I dati del corso Babraham hanno una licenza non commerciale e non sono inclusi: il test li scarica dal sito Babraham e, se non ci riesce, viene saltato. I test non modificano mai le sessioni salvate né le preferenze.
 
 * `test_validazione.py`: confronto con scipy, statsmodels, scikit-posthocs e pingouin.
 * `test_nist.py`: confronto con i valori certificati dei **NIST Statistical Reference Datasets**

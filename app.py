@@ -389,11 +389,34 @@ def color_controls(names, key, default_pal="Okabe-Ito (adatta ai daltonici)"):
     return cols
 
 
+OTHER_FONT = "Altro carattere installato…"
+
+
+def font_control(key, col=None):
+    """Menu del carattere dei grafici. Imposta subito il carattere (vale per il grafico disegnato dopo)."""
+    col = col or st
+    choice = col.selectbox(t("Carattere"), [*pl.FONTS, OTHER_FONT], key=f"{key}_font",
+                           format_func=lambda f: t(f) if f == OTHER_FONT else f,
+                           help=t("Scegli lo stesso carattere usato nel testo dell'articolo o richiesto dalla "
+                                  "rivista (spesso Arial o Helvetica). Vale per tutti i testi del grafico."))
+    name = choice
+    if choice == OTHER_FONT:
+        name = col.text_input(t("Nome del carattere"), "", key=f"{key}_fontname",
+                              placeholder="Myriad Pro").strip() or pl.DEFAULT_FONT
+    used = pl.set_font(name)
+    if used != name:
+        col.caption(t("Il carattere «{v0}» non è installato su questo computer: StatLab usa «{v1}».",
+                      v0=name, v1=used))
+    return used
+
+
 def common_fig_controls(key, w=10, h=8):
     c1, c2, c3 = st.columns(3)
     width = c1.number_input(t("Larghezza (cm)"), 4.0, 40.0, float(w), 0.5, key=f"{key}_w")
     height = c2.number_input(t("Altezza (cm)"), 4.0, 40.0, float(h), 0.5, key=f"{key}_h")
     fs = c3.number_input(t("Dimensione testo"), 6, 24, 11, key=f"{key}_fs")
+    f1, _ = st.columns([2, 1])
+    font_control(key, f1)
     return (width, height), fs
 
 
@@ -1274,6 +1297,7 @@ def section_figure():
     fs = c3.number_input(t("Dimensione del testo (pt)"), 5, 16, 8, key="fig_fs",
                          help=t("Lo stesso corpo per tutti i pannelli; le riviste chiedono di solito 6 o 8 pt."))
     letters = c3.selectbox(t("Lettere dei pannelli"), list(pl.LETTER_STYLES), key="fig_letters", format_func=t)
+    font_control("fig", c1)
 
     st.markdown(t("##### Pannelli"))
     lab = pl.LETTER_STYLES.get(letters, pl.LETTER_STYLES["A, B, C"])

@@ -17,6 +17,7 @@ Each panel is a **copy** of the graph at the moment you added it. If you then ch
 - **Columns**: how many panels per row.
 - **Height of each row (cm)**.
 - **Text size (pt)**: the same font size for all the panels. Journals usually ask for 6 to 8 pt in the printed figure.
+- **Font**: the same for all the panels, even if you chose different ones in the original sections. Use the font of the text of the paper or the one specified by the journal.
 - **Panel letters**: **A, B, C**, **a, b, c**, **(a), (b), (c)** or **None**.
 
 ### The panels

@@ -104,6 +104,7 @@ Nella scheda **📈 Grafico**:
 - **Mostra le significatività sul grafico**: aggiunge le linee con gli asterischi dei confronti multipli. **Solo i confronti significativi** evita di affollare il grafico con i «ns».
 - **Tavolozza colori**: la predefinita, Okabe-Ito, è leggibile anche da chi non distingue i colori. In **🎨 Colori dei singoli gruppi** puoi cambiare il colore di ogni gruppo.
 - **Larghezza (cm)**, **Altezza (cm)**, **Dimensione testo**: le misure reali della figura.
+- **Carattere**: Arial, Helvetica, Calibri, Verdana, Times New Roman o Georgia; con **Altro carattere installato…** puoi scrivere il nome di qualsiasi carattere presente sul computer. Scegli quello del testo dell'articolo o quello richiesto dalla rivista: vale per tutti i testi del grafico, compresi pedici e apici. Se il carattere non è installato, StatLab lo dice e usa un carattere equivalente. Il carattere resta scritto nei file SVG e PDF, così il testo rimane modificabile con lo stesso carattere.
 - In **Altre opzioni**: asse Y logaritmico, rotazione delle etichette, dimensione dei punti, limiti dell'asse Y.
 
 Sotto il grafico scegli il formato da scaricare:

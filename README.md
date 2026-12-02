@@ -32,7 +32,7 @@ are disabled.
 | **Correlation** | Pearson with 95% CI, Spearman, regression line with confidence band |
 | **Volcano plot** | From replicates (per-row t test, log₂FC, Benjamini-Hochberg FDR) or from precomputed fold changes and P values |
 | **Survival** | Kaplan-Meier curves, median survival, log-rank and Gehan-Breslow-Wilcoxon tests, hazard ratio |
-| **Figure** | Multi-panel figures with panel letters, journal column widths (8.5, 11.4, 17.4 cm), uniform font size across panels; export to TIFF (600 dpi), PNG, and SVG/PDF with editable text |
+| **Figure** | Multi-panel figures with panel letters, journal column widths (8.5, 11.4, 17.4 cm), uniform font size and font across panels; export to TIFF (600 dpi), PNG, and SVG/PDF with editable text |
 
 Other features:
 
@@ -80,6 +80,24 @@ If you move the StatLab folder, repeat step 1.
 
 Double-click `Avvia StatLab (Windows).bat`.
 
+### Linux: add StatLab to the applications menu (recommended)
+
+1. Make sure Python 3.11 or later is installed, with the `venv` module. On Debian and Ubuntu:
+   `sudo apt install python3 python3-venv`.
+2. Once only, open a terminal in the StatLab folder and run:
+
+   ```bash
+   bash "Crea icona StatLab (Linux).sh"
+   ```
+
+   It installs the required libraries and adds StatLab, with its icon, to the applications menu
+   (freedesktop standard: GNOME, KDE, Xfce, Cinnamon and others).
+3. Click the StatLab icon: StatLab opens in your browser, without a terminal window.
+   To quit it, right-click the icon and choose **Quit StatLab**.
+
+If you move the StatLab folder, repeat step 2. To run StatLab from a terminal window instead, use
+`bash "Avvia StatLab (Linux).sh"` and close the window to quit.
+
 ### From the command line (any system)
 
 ```bash
@@ -102,7 +120,7 @@ Every section has a **Load the example** button with a small invented dataset.
 
 ## Validation
 
-The `tests` folder contains 142 automated tests (`.github/workflows/tests.yml`). They run automatically on
+The `tests` folder contains 151 automated tests (`.github/workflows/tests.yml`). They run automatically on
 Linux at every change to the code, and on macOS once a week.
 
 - **NIST Statistical Reference Datasets** (`tests/test_nist.py`): 34 datasets with certified values for

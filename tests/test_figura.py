@@ -106,3 +106,62 @@ def test_volcano_nessuna_etichetta_persa_e_nessuna_sovrapposizione(size):
         from matplotlib.text import Text      # solo la scritta, senza la linea di richiamo
         bbs = [Text.get_window_extent(t, r) for t in ax.texts]
         assert not any(bbs[i].overlaps(bbs[j]) for i in range(len(bbs)) for j in range(i + 1, len(bbs)))
+
+
+# ------------------------------------------------------------------ carattere dei grafici
+
+def test_carattere_scelto_nei_file_esportati():
+    import re
+    import plots as pl
+    g = {"Controllo": np.array([1.0, 2, 3]), "Trattato": np.array([2.0, 3, 4])}
+    try:
+        for nome in ["Arial", "Times New Roman"]:
+            usato = pl.set_font(nome)
+            assert usato in [nome, *pl.FONTS[nome], "DejaVu Sans", "DejaVu Serif"]
+            fig = pl.column_plot(g, ylabel="log₂ fold change", title="R²")
+            svg = pl.fig_bytes(fig, "svg").decode()
+            famiglie = re.findall(r"font-family:\s*'([^']+)'", svg)
+            assert famiglie and all(f == usato for f in famiglie), famiglie
+            pdf = pl.fig_bytes(fig, "pdf")
+            assert usato.replace(" ", "").encode() in pdf.replace(b" ", b"")
+    finally:
+        pl.set_font(pl.DEFAULT_FONT)
+
+
+def test_carattere_non_installato_usa_un_alternativa():
+    import plots as pl
+    try:
+        assert pl.set_font("Un carattere che non esiste") == "DejaVu Sans"
+        assert pl.set_font("Times New Roman") in ["Times New Roman", *pl.FONTS["Times New Roman"], "DejaVu Serif"]
+    finally:
+        pl.set_font(pl.DEFAULT_FONT)
+
+
+def test_menu_del_carattere_nell_app():
+    from pathlib import Path
+    from streamlit.testing.v1 import AppTest
+    import plots as pl
+    app = str(Path(__file__).resolve().parents[1] / "app.py")
+    at = AppTest.from_file(app, default_timeout=60)
+    at.session_state["proj_lang"] = "it"
+    at.session_state["nav"] = "🔢 Colonne"
+    at.run()
+    at.button(key="col_b6").click().run()
+    at.selectbox(key="col_font").set_value("Times New Roman").run()
+    assert not at.exception, at.exception
+    import matplotlib.pyplot as plt
+    assert plt.rcParams["font.family"][0] in ["Times New Roman", *pl.FONTS["Times New Roman"], "DejaVu Serif"]
+    at.selectbox(key="col_font").set_value("Altro carattere installato…").run()
+    at.text_input(key="col_fontname").input("Carattere Inesistente").run()
+    assert not at.exception, at.exception
+    assert any("non è installato" in c.value for c in at.caption)
+    # aggiunta alla figura e figura composta con il proprio carattere
+    at.selectbox(key="col_font").set_value("Arial").run()
+    [b for b in at.button if str(b.key).endswith("_dl_add")][0].click().run()
+    at.session_state["nav"] = "🖼️ Figura"
+    at.run()
+    assert not at.exception, at.exception
+    at.selectbox(key="fig_font").set_value("Georgia").run()
+    assert not at.exception, at.exception
+    assert plt.rcParams["font.family"][0] in ["Georgia", *pl.FONTS["Georgia"], "DejaVu Serif"]
+    pl.set_font(pl.DEFAULT_FONT)

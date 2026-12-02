@@ -17,6 +17,7 @@ Ogni pannello è una **copia** del grafico nel momento in cui l'hai aggiunto. Se
 - **Colonne**: quanti pannelli per riga.
 - **Altezza di ogni riga (cm)**.
 - **Dimensione del testo (pt)**: lo stesso corpo per tutti i pannelli. Le riviste chiedono di solito tra 6 e 8 pt nella figura stampata.
+- **Carattere**: lo stesso per tutti i pannelli, anche se nelle sezioni d'origine ne avevi scelti di diversi. Conviene usare quello del testo dell'articolo o quello indicato dalla rivista.
 - **Lettere dei pannelli**: **A, B, C**, **a, b, c**, **(a), (b), (c)** oppure **Nessuna**.
 
 ### I pannelli

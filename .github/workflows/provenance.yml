@@ -31,6 +31,9 @@ jobs:
         run: scancode -clieu --license-text --processes 2 --json-pp scancode.json "$RUNNER_TEMP/repo"
 
       - name: SCANOSS (snippet and file matches against open-source code)
+        # The free OSSKB service is sometimes overloaded: if it fails, the ScanCode results are still
+        # reported and the run can be repeated later with "Re-run jobs".
+        continue-on-error: true
         run: scanoss-py scan "$RUNNER_TEMP/repo" -o scanoss.json
 
       - name: Summary
@@ -57,8 +60,13 @@ jobs:
           for k, v in sorted(hold.items()):
               print(f"| {k} | {', '.join(sorted(v))} |")
 
-          so = json.load(open("scanoss.json"))
+          import os
           print("\n## SCANOSS\n")
+          if not os.path.exists("scanoss.json"):
+              print("SCANOSS could not run (the free OSSKB service did not answer). "
+                    "Repeat the run later with Re-run jobs.")
+              raise SystemExit(0)
+          so = json.load(open("scanoss.json"))
           print(f"Files checked: {len(so)}\n")
           rows = []
           for path, results in so.items():

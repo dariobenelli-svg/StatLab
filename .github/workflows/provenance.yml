@@ -1,0 +1,88 @@
+# Provenance check: looks for third-party licences, copyright notices and code that matches known
+# open-source projects. Run it by hand from Actions > provenance > Run workflow.
+# The summary appears on the run page; the full reports are attached to the run as artifacts.
+name: provenance
+
+on:
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install the scanners
+        run: |
+          python -m pip install --upgrade pip
+          pip install scancode-toolkit scanoss
+
+      - name: Copy the tracked files
+        run: |
+          mkdir -p "$RUNNER_TEMP/repo"
+          git ls-files -z | tar --null -T - -cf - | tar -xf - -C "$RUNNER_TEMP/repo"
+          echo "Files: $(git ls-files | wc -l)"
+
+      - name: ScanCode (licences, copyrights, authors, e-mails, URLs)
+        run: scancode -clieu --license-text --processes 2 --json-pp scancode.json "$RUNNER_TEMP/repo"
+
+      - name: SCANOSS (snippet and file matches against open-source code)
+        run: scanoss-py scan "$RUNNER_TEMP/repo" -o scanoss.json
+
+      - name: Summary
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json, collections
+          sc = json.load(open("scancode.json"))
+          files = [f for f in sc["files"] if f["type"] == "file"]
+          h = sc["headers"][0]
+          print(f"## ScanCode {h['tool_version']}\n")
+          print(f"Files scanned: {len(files)}\n")
+          lic = collections.defaultdict(set)
+          for f in files:
+              for m in f.get("license_detections") or []:
+                  lic[m["license_expression_spdx"]].add(f["path"].split("/repo/", 1)[-1].split("/", 1)[-1])
+          print("| Licence detection | Files |\n|---|---|")
+          for k, v in sorted(lic.items()):
+              print(f"| {k} | {', '.join(sorted(v))} |")
+          hold = collections.defaultdict(set)
+          for f in files:
+              for x in f.get("holders") or []:
+                  hold[x["holder"]].add(f["path"].rsplit("/", 1)[-1])
+          print("\n| Copyright holder | Files |\n|---|---|")
+          for k, v in sorted(hold.items()):
+              print(f"| {k} | {', '.join(sorted(v))} |")
+
+          so = json.load(open("scanoss.json"))
+          print("\n## SCANOSS\n")
+          print(f"Files checked: {len(so)}\n")
+          rows = []
+          for path, results in so.items():
+              for r in results:
+                  if r.get("id", "none") == "none":
+                      continue
+                  purl = ", ".join(r.get("purl") or [])
+                  if "dariobenelli-svg/statlab" in purl.lower():
+                      continue          # StatLab itself, already indexed after publication
+                  rows.append((path.split("/repo/", 1)[-1], r.get("id"), r.get("matched", ""),
+                               r.get("lines", ""), r.get("oss_lines", ""), r.get("component", ""), purl,
+                               ", ".join(l.get("name", "") for l in r.get("licenses") or [])))
+          if not rows:
+              print("No matches with third-party open-source code.")
+          else:
+              print("| File | Match | Matched | Lines | Lines in source | Component | PURL | Licences |")
+              print("|---|---|---|---|---|---|---|---|")
+              for row in rows:
+                  print("| " + " | ".join(str(x) for x in row) + " |")
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: provenance-reports
+          path: |
+            scancode.json
+            scanoss.json

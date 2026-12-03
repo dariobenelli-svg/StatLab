@@ -120,7 +120,7 @@ Every section has a **Load the example** button with a small invented dataset.
 
 ## Validation
 
-The `tests` folder contains 151 automated tests (`.github/workflows/tests.yml`). They run automatically on
+The `tests` folder contains 189 automated tests (`.github/workflows/tests.yml`). They run automatically on
 Linux at every change to the code, and on macOS once a week.
 
 - **NIST Statistical Reference Datasets** (`tests/test_nist.py`): 34 datasets with certified values for
@@ -140,6 +140,10 @@ Linux at every change to the code, and on macOS once a week.
   website and is skipped if they cannot be obtained.
 - **Reference libraries** (`tests/test_validazione.py`): comparison with scipy, statsmodels,
   scikit-posthocs and pingouin.
+- **Data entered by the user** (`tests/test_dati_inseriti.py`): cells that are not numbers ("n.d.", "<0.1",
+  Excel errors, percentages, text) are reported by column and row instead of being silently dropped, and
+  ambiguous values such as "1,234" are flagged. These tests cover how the program reads what a user types or
+  pastes; usability with real, untidy datasets still has to be assessed by people using the program.
 
 To run the tests:
 

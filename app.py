@@ -149,22 +149,90 @@ def _parse_paste(text: str) -> pd.DataFrame:
     return pd.read_csv(io.StringIO(text), sep=sep, dtype=str, engine="python")
 
 
-def _clean_loaded(df: pd.DataFrame, numeric: bool) -> pd.DataFrame:
-    df = df.copy()
+def _clean_loaded(df: pd.DataFrame, numeric: bool = True) -> pd.DataFrame:
+    """Tabella importata: nomi delle colonne puliti e righe vuote tolte. I valori restano come sono
+    stati scritti: la conversione in numeri avviene dopo, con le segnalazioni (vedi _read_table)."""
+    df = _as_text(df)
     df.columns = [str(c).strip() or f"Colonna {i + 1}" for i, c in enumerate(df.columns)]
-    df = df.dropna(how="all")
+    filled = df.apply(lambda c: c.fillna("").str.strip() != "")
+    return df[filled.any(axis=1)].reset_index(drop=True)
+
+
+def _fmt_cell(v):
+    if v is None or (not isinstance(v, str) and pd.isna(v)):
+        return pd.NA
+    if isinstance(v, (bool, np.bool_)):
+        return "1" if v else "0"
+    if isinstance(v, (int, float, np.integer, np.floating)):
+        return f"{float(v):.15g}" if np.isfinite(v) else pd.NA
+    return str(v)
+
+
+def _as_text(df: pd.DataFrame) -> pd.DataFrame:
+    """La tabella modificabile contiene sempre testo: così quello che l'utente scrive o incolla arriva
+    intatto (una cella numerica della griglia leggerebbe «12,5» come 125) e la lettura dei numeri
+    avviene in un solo punto, con le segnalazioni."""
+    out = pd.DataFrame(index=df.index)
     for c in df.columns:
-        conv = sc.to_numeric(df[c])
-        nonempty = df[c].notna() & (df[c].astype("string").str.strip() != "")
-        if numeric or (nonempty.sum() and conv[nonempty].notna().mean() >= 0.8):
-            df[c] = conv
+        out[c] = pd.Series([_fmt_cell(v) for v in df[c].tolist()], index=df.index, dtype="string")
+    return out
+
+
+_ISSUE_TEXT = {
+    "text": "Colonna «{c}»: celle escluse dall'analisi perché non contengono un numero: {cells}.",
+    "censored": "Colonna «{c}»: valori sotto o sopra un limite di rilevazione, esclusi dall'analisi: {cells}. "
+                "Escluderli può distorcere il risultato: decidi come trattarli e scrivi un numero.",
+    "excel": "Colonna «{c}»: errori di Excel, esclusi dall'analisi: {cells}. Correggi la formula nel foglio di "
+             "partenza.",
+    "percent": "Colonna «{c}»: valori con il simbolo %, esclusi dall'analisi: {cells}. Togli il simbolo e scrivi "
+               "solo il numero.",
+    "missing": "Colonna «{c}»: celle che indicano un valore mancante, trattate come vuote: {cells}.",
+}
+
+
+def _cells(issues, limit=5):
+    shown = [t("riga {r} «{v}»", r=p.row + 1, v=p.text) for p in issues[:limit]]
+    more = len(issues) - limit
+    return ", ".join(shown) + (t(" e altre {k}", k=more) if more > 0 else "")
+
+
+def _read_table(raw: pd.DataFrame, numeric: bool):
+    """Converte la tabella scritta dall'utente e prepara le segnalazioni.
+
+    Una colonna diventa numerica se la sezione richiede numeri o se almeno l'80% delle celle piene è un
+    numero; le segnalazioni riguardano le colonne in cui almeno metà delle celle è un numero (le altre
+    sono etichette, come i nomi dei gruppi)."""
+    out, notes = pd.DataFrame(index=raw.index), []
+    for c in raw.columns:
+        vals, issues = sc.parse_numbers(raw[c])
+        bad = sum(1 for p in issues if p.kind != "ambiguous")
+        n = int(vals.notna().sum()) + bad
+        share = vals.notna().sum() / n if n else 0.0
+        if numeric or (n and share >= 0.8):
+            out[c] = vals
         else:
-            df[c] = df[c].astype("string")
-    return df.reset_index(drop=True)
+            out[c] = raw[c].astype("string")
+        if not issues or not (numeric or share >= 0.5):
+            continue
+        for kind in ("text", "censored", "excel", "percent", "missing"):
+            sel = [p for p in issues if p.kind == kind]
+            if sel:
+                notes.append(("info" if kind == "missing" else "warning",
+                              t(_ISSUE_TEXT[kind], c=c, cells=_cells(sel))))
+        amb = [p for p in issues if p.kind == "ambiguous"]
+        if amb:
+            notes.append(("warning", t("Colonna «{c}»: valori che si possono leggere in due modi: {cells}. StatLab li "
+                                       "legge come decimali («{v}» = {a}); se intendevi le migliaia ({b}), scrivili "
+                                       "senza separatore.", c=c, cells=_cells(amb), v=amb[0].text,
+                                       a=sc.fmt(amb[0].value), b=f"{amb[0].alt:.0f}")))
+    return out, notes
+
+
+_INPUT_WARNED = {"on": False}
 
 
 def _set_base(key, df):
-    df = df.reset_index(drop=True)
+    df = _as_text(df.reset_index(drop=True))
     st.session_state[f"{key}_base"] = df
     st.session_state[f"{key}_current"] = df      # altrimenti al giro successivo tornerebbe la tabella precedente
     st.session_state[f"{key}_ver"] = st.session_state.get(f"{key}_ver", 0) + 1
@@ -188,7 +256,9 @@ def _blank(key, numeric, rows=12):
 
 
 def _has_data(df):
-    return df is not None and df.shape[1] > 0 and df.notna().any().any()
+    if df is None or df.shape[1] == 0:
+        return False
+    return bool(df.apply(lambda c: c.notna() & (c.astype("string").fillna("").str.strip() != "")).any().any())
 
 
 # celle vuote senza la scritta «None» (parametro disponibile nelle versioni recenti di Streamlit)
@@ -277,7 +347,11 @@ def data_block(key: str, example: pd.DataFrame, numeric: bool, hint: str) -> pd.
     st.session_state[f"{key}_current"] = edited
     st.caption(t("Puoi scrivere direttamente nelle celle, incollare con Ctrl+V un blocco copiato da Excel "
                "e aggiungere righe in fondo. La virgola decimale va bene."))
-    return edited
+    table, notes = _read_table(edited, numeric)
+    _INPUT_WARNED["on"] = any(level == "warning" for level, _ in notes)
+    for level, msg in notes:
+        (st.warning if level == "warning" else st.info)(msg)
+    return table
 
 
 # =============================================================== helper di output
@@ -304,6 +378,9 @@ def _interp(fn, *args, **kw):
 
 
 def show_result(r: sc.Result, key: str, extra_tables: dict | None = None, interp=None):
+    if _INPUT_WARNED["on"]:
+        st.warning(t("Ci sono avvisi sui dati inseriti (celle escluse o lette in modo ambiguo): controllali "
+                     "nella scheda 📋 Dati prima di usare questi risultati."))
     st.markdown(f"#### {tx(r.title)}")
     if r.p is not None and np.isfinite(r.p):
         c1, c2 = st.columns([1, 3])
@@ -731,7 +808,12 @@ def section_xy():
             show_interpretation(_interp(ip.curve_fit, fits, cmp_))
             with st.expander(t("🔎 Interpola valori incogniti (curva standard)")):
                 txt = st.text_area(t("Valori di Y misurati, uno per riga"), key="xy_unk", height=110)
-                yy = sc.to_numeric(pd.Series([ln for ln in txt.splitlines() if ln.strip()], dtype="string")).to_numpy(float)
+                lines_ = pd.Series([ln for ln in txt.splitlines() if ln.strip()], dtype="string")
+                yy_all, bad_ = sc.parse_numbers(lines_)
+                bad_ = [p for p in bad_ if p.kind != "ambiguous"]
+                if bad_:
+                    st.warning(t("Righe escluse perché non contengono un numero: {cells}.", cells=_cells(bad_)))
+                yy = yy_all.dropna().to_numpy(float)
                 if len(yy):
                     out = pd.DataFrame({"Y": yy})
                     xr = x_fit[np.isfinite(x_fit)]
@@ -1405,7 +1487,7 @@ def _load_project(raw: bytes, origin: str):
     tables, settings, meta = project.deserialize(raw)
     for k, df in tables.items():
         _set_base(k, df)
-        st.session_state[f"{k}_current"] = df
+        st.session_state[f"{k}_current"] = st.session_state[f"{k}_base"]
     for k, v in settings.items():
         try:
             st.session_state[k] = v

@@ -761,5 +761,15 @@
  "🖼️ Figura": "🖼️ Figure",
  "🧩 Raggruppate": "🧩 Grouped",
  "🧫 SuperPlot": "🧫 SuperPlot",
- "🧮 Analisi": "🧮 Analysis"
+ "🧮 Analisi": "🧮 Analysis",
+ "Colonna «{c}»: celle escluse dall'analisi perché non contengono un numero: {cells}.": "Column “{c}”: cells excluded from the analysis because they do not contain a number: {cells}.",
+ "Colonna «{c}»: valori sotto o sopra un limite di rilevazione, esclusi dall'analisi: {cells}. Escluderli può distorcere il risultato: decidi come trattarli e scrivi un numero.": "Column “{c}”: values below or above a detection limit, excluded from the analysis: {cells}. Excluding them can bias the result: decide how to handle them and enter a number.",
+ "Colonna «{c}»: errori di Excel, esclusi dall'analisi: {cells}. Correggi la formula nel foglio di partenza.": "Column “{c}”: Excel errors, excluded from the analysis: {cells}. Fix the formula in the original spreadsheet.",
+ "Colonna «{c}»: valori con il simbolo %, esclusi dall'analisi: {cells}. Togli il simbolo e scrivi solo il numero.": "Column “{c}”: values with the % sign, excluded from the analysis: {cells}. Remove the sign and enter only the number.",
+ "Colonna «{c}»: celle che indicano un valore mancante, trattate come vuote: {cells}.": "Column “{c}”: cells marking a missing value, treated as empty: {cells}.",
+ "riga {r} «{v}»": "row {r} “{v}”",
+ " e altre {k}": " and {k} more",
+ "Colonna «{c}»: valori che si possono leggere in due modi: {cells}. StatLab li legge come decimali («{v}» = {a}); se intendevi le migliaia ({b}), scrivili senza separatore.": "Column “{c}”: values that can be read in two ways: {cells}. StatLab reads them as decimals (“{v}” = {a}); if you meant thousands ({b}), write them without a separator.",
+ "Ci sono avvisi sui dati inseriti (celle escluse o lette in modo ambiguo): controllali nella scheda 📋 Dati prima di usare questi risultati.": "There are warnings about the data you entered (cells excluded or read ambiguously): check them in the 📋 Data tab before using these results.",
+ "Righe escluse perché non contengono un numero: {cells}.": "Rows excluded because they do not contain a number: {cells}."
 }

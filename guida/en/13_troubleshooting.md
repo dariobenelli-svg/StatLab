@@ -7,7 +7,13 @@ Pasting directly into the table brings in only the values. To get the headers to
 The table is empty. Enter the data, or press **📋 Load the example** to try.
 
 **A number is not read, or a column does not appear among the groups.**
-Check that the cells contain only numbers: no units ("12 mg"), spaces or symbols. A decimal comma is fine. Empty cells are ignored.
+Check that the cells contain only numbers: no units ("12 mg"), symbols ("12%") or values such as "<0.1". A decimal point is fine, and so is a decimal comma. Empty cells are ignored.
+
+**A yellow warning appears below the table: "Column …: cells excluded from the analysis…".**
+StatLab found cells that do not contain a number and lists them with their row number: for example "n.d.", "<0.1", an Excel error such as "#DIV/0!" or some text. Those cells are excluded from the analysis, so the test is computed on fewer values than you see. Fix the cells in the table (or in the original spreadsheet) and the warning disappears. While there are warnings, the same reminder also appears above the results in the 🧮 Analysis tab. Entries that mark a missing value ("n.d.", "NA", "-") are treated as empty cells and reported in a blue note.
+
+**The warning says that a value "can be read in two ways".**
+A number such as "1,234" can be a decimal (one point two three four, written with a decimal comma) or one thousand two hundred thirty-four. StatLab reads it as a decimal, and reports it when the same column also contains whole numbers or decimals written with the other separator, that is, when thousands are plausible. If you meant thousands, write the number without a separator (1234).
 
 **"At least two columns with values are needed."**
 To compare groups you need at least two columns with numbers. Also check the **Groups to analyze** menu: groups you remove there are neither analyzed nor drawn.

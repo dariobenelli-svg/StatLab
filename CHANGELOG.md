@@ -14,8 +14,19 @@ follow [Semantic Versioning](https://semver.org/).
 - Linux launchers: `Crea icona StatLab (Linux).sh` adds StatLab to the applications menu (start with a click,
   quit from the icon's menu); `Avvia StatLab (Linux).sh` runs it from a terminal. Tested automatically on Linux.
 
+- Checks on the data typed or pasted by the user: cells that do not contain a number ("n.d.", "<0.1",
+  "#DIV/0!", "12%", text) are listed by column and row below the table instead of being silently dropped,
+  and a reminder appears above the results while any warning is open. Numbers such as "1,234" that could
+  be decimals or thousands are reported when the rest of the column makes thousands plausible.
+  New tests in `tests/test_dati_inseriti.py`.
+
 ### Changed
 
+- The data table always keeps cells as text and converts them in one place: before, pasting "12,5" into a
+  numeric cell of the table gave 125, because the table read the comma as a thousands separator.
+- Thousands separators are read when unambiguous ("1.234,5", "1,234.5", "1 234"); before, these cells were
+  dropped.
+- Windows launcher: the message shown when Python is missing now asks for Python 3.11 or later.
 - The macOS test job runs weekly and on demand instead of at every push, because of long queues for
   GitHub-hosted macOS runners; Linux jobs still run at every push and pull request.
 - DOI badge and citation with the Zenodo concept DOI (10.5281/zenodo.24747160).

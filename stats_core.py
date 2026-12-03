@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import itertools
 import math
+import re
 import warnings
 from dataclasses import dataclass, field
 from typing import Callable
@@ -85,14 +86,111 @@ def fmt(x, digits: int = 4) -> str:
     return f"{xf:.{decimals}f}"
 
 
+# --------------------------------------------------------------- lettura dei numeri scritti dall'utente
+#
+# Ogni cella viene letta con regole esplicite; quello che non è un numero non viene indovinato ma
+# segnalato (parse_numbers restituisce l'elenco dei problemi), così l'interfaccia può dirlo all'utente
+# invece di scartare la cella in silenzio.
+
+MISSING_MARKS = {"na", "n/a", "n.a.", "nan", "null", "none", "-", "–", "—", "n.d.", "n.d", "nd", "#n/a", "?"}
+_NUM_PLAIN = re.compile(r"^[+-]?(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:[eE][+-]?\d+)?$")
+_AMBIGUOUS = re.compile(r"^[+-]?[1-9]\d{0,2}([.,])\d{3}$")      # 1,234 o 1.234: decimali o migliaia?
+_IT_GROUPED = re.compile(r"^[+-]?\d{1,3}(?:\.\d{3})+(?:,\d+)?$")  # 1.234,5  1.234.567
+_EN_GROUPED = re.compile(r"^[+-]?\d{1,3}(?:,\d{3})+(?:\.\d+)?$")  # 1,234.5  1,234,567
+_SP_GROUPED = re.compile(r"^[+-]?\d{1,3}(?: \d{3})+(?:[.,]\d+)?$")  # 1 234,5
+_SPACES = re.compile(r"[    ]")
+
+
+@dataclass
+class InputIssue:
+    row: int          # posizione nella colonna, da 0
+    text: str         # contenuto originale della cella
+    kind: str         # missing, censored, excel, percent, text, ambiguous
+    value: float = float("nan")      # per «ambiguous»: il valore letto (decimale)
+    alt: float = float("nan")        # per «ambiguous»: la lettura alternativa (migliaia)
+
+
+def _parse_cell(raw) -> tuple[float, str | None, str | None]:
+    """(valore, tipo di problema o None, separatore decimale usato o None)."""
+    if raw is None or (not isinstance(raw, str) and pd.isna(raw)):
+        return np.nan, None, None
+    if isinstance(raw, (bool, np.bool_)):
+        return float(raw), None, None
+    if isinstance(raw, (int, float, np.integer, np.floating)):
+        return float(raw), None, None
+    x = _SPACES.sub(" ", str(raw)).strip().replace("−", "-")
+    if not x:
+        return np.nan, None, None
+    if x.lower() in MISSING_MARKS:
+        return np.nan, "missing", None
+    if _NUM_PLAIN.match(x):
+        sep = "," if "," in x else ("." if "." in x else None)
+        return float(x.replace(",", ".")), None, sep
+    if _IT_GROUPED.match(x):
+        return float(x.replace(".", "").replace(",", ".")), None, ","
+    if _EN_GROUPED.match(x):
+        return float(x.replace(",", "")), None, "."
+    if _SP_GROUPED.match(x):
+        return float(x.replace(" ", "").replace(",", ".")), None, None
+    if x[0] in "<>≤≥":
+        return np.nan, "censored", None
+    if x.startswith("#"):
+        return np.nan, "excel", None
+    if x.endswith("%"):
+        return np.nan, "percent", None
+    return np.nan, "text", None
+
+
+def parse_numbers(s: pd.Series) -> tuple[pd.Series, list[InputIssue]]:
+    """Converte una colonna in numeri e restituisce anche le celle che non è stato possibile leggere.
+
+    Accetta la virgola o il punto decimale, i separatori delle migliaia quando non c'è ambiguità
+    (1.234,5  1,234.5  1 234) e la notazione scientifica. Le scritte di valore mancante (n.d., NA, -)
+    diventano celle vuote; i valori censurati (<0,1), gli errori di Excel, le percentuali e il testo
+    diventano celle vuote ma vengono segnalati. Un valore come 1,234 o 1.234 si legge come decimale; viene
+    segnalato come ambiguo quando il resto della colonna rende plausibile la lettura come migliaia.
+    """
+    if pd.api.types.is_bool_dtype(s):
+        return s.astype(float), []
+    if pd.api.types.is_numeric_dtype(s):
+        return pd.to_numeric(s, errors="coerce").astype(float), []
+    vals, issues, clear_seps, candidates, integers = [], [], set(), [], False
+    for i, raw in enumerate(s.tolist()):
+        v, kind, sep = _parse_cell(raw)
+        vals.append(v)
+        if kind:
+            issues.append(InputIssue(i, str(raw).strip(), kind))
+            continue
+        text = _SPACES.sub(" ", str(raw)).strip() if isinstance(raw, str) else ""
+        if sep is None:
+            integers = integers or bool(re.fullmatch(r"[+-]?\d+", text))
+            continue
+        m = _AMBIGUOUS.match(text)
+        if m and _NUM_PLAIN.match(text):
+            candidates.append((i, text, v, m.group(1)))
+        else:
+            clear_seps.add(sep)
+    # 1,234 si legge come decimale. Si segnala solo quando il resto della colonna rende plausibile la
+    # lettura come migliaia: numeri interi senza separatore (987  1,234  2,345) o l'altro separatore
+    # usato come decimale (0.5  1,234). Una colonna di soli valori come 1.032  2.031 resta decimale.
+    for i, text, v, sep in candidates:
+        other = "." if sep == "," else ","
+        if sep not in clear_seps and (integers or other in clear_seps):
+            issues.append(InputIssue(i, text, "ambiguous", v, float(re.sub(r"[.,]", "", text))))
+    return pd.Series(vals, index=s.index, dtype=float), issues
+
+
 def to_numeric(s: pd.Series) -> pd.Series:
     """Converte in numeri accettando anche la virgola decimale (Excel in italiano)."""
-    if pd.api.types.is_bool_dtype(s):
-        return s.astype(float)
-    if pd.api.types.is_numeric_dtype(s):
-        return pd.to_numeric(s, errors="coerce").astype(float)
-    t = s.astype("string").str.strip().str.replace(",", ".", regex=False)
-    return pd.to_numeric(t, errors="coerce").astype(float)
+    return parse_numbers(s)[0]
+
+
+def numeric_share(s: pd.Series) -> tuple[int, float]:
+    """Numero di celle non vuote e frazione di esse leggibile come numero."""
+    vals, issues = parse_numbers(s)
+    bad = sum(1 for p in issues if p.kind != "ambiguous")
+    n = int(vals.notna().sum()) + bad
+    return n, (float(vals.notna().sum()) / n if n else 0.0)
 
 
 def column_groups(df: pd.DataFrame, cols=None) -> dict[str, np.ndarray]:

@@ -5,7 +5,7 @@ where python >nul 2>nul
 if errorlevel 1 (
   echo.
   echo Python non trovato.
-  echo Installa Python 3.10 o successivo da https://www.python.org/downloads/
+  echo Installa Python 3.11 o successivo da https://www.python.org/downloads/
   echo e durante l'installazione spunta "Add python.exe to PATH".
   echo.
   pause

@@ -7,7 +7,13 @@ Incollando direttamente nella tabella entrano solo i valori. Per avere anche le 
 La tabella è vuota. Inserisci i dati, oppure premi **📋 Carica l'esempio** per provare.
 
 **Un numero non viene letto, o una colonna non compare tra i gruppi.**
-Controlla che nelle celle ci siano solo numeri: niente unità di misura («12 mg»), spazi o simboli. La virgola decimale va bene. Le celle vuote sono ignorate.
+Controlla che nelle celle ci siano solo numeri: niente unità di misura («12 mg»), simboli («12%») o valori come «<0,1». La virgola decimale va bene, e anche il punto. Le celle vuote sono ignorate.
+
+**Sotto la tabella compare un avviso giallo «Colonna …: celle escluse dall'analisi…».**
+StatLab ha trovato celle che non contengono un numero e le elenca con il numero di riga: per esempio «n.d.», «<0,1», un errore di Excel come «#DIV/0!» o del testo. Quelle celle sono escluse dall'analisi, quindi il test viene calcolato su meno valori di quelli che vedi. Correggi le celle nella tabella (o nel foglio di partenza) e l'avviso sparisce. Finché ci sono avvisi, lo stesso promemoria compare anche sopra i risultati nella scheda 🧮 Analisi. Le scritte che indicano un valore mancante («n.d.», «NA», «-») sono trattate come celle vuote e segnalate da un avviso azzurro.
+
+**L'avviso dice che un valore «si può leggere in due modi».**
+Un numero come «1,234» può essere un decimale (uno virgola due tre quattro) oppure, in inglese, milleduecentotrentaquattro. StatLab lo legge come decimale, e lo segnala quando nella stessa colonna ci sono anche numeri interi o decimali scritti con l'altro separatore, cioè quando le migliaia sono plausibili. Se intendevi le migliaia, scrivi il numero senza separatore (1234).
 
 **«Servono almeno due colonne con dei valori.»**
 Per confrontare gruppi servono almeno due colonne con dei numeri. Controlla anche il menu **Gruppi da analizzare**: se togli dei gruppi, non vengono analizzati né disegnati.

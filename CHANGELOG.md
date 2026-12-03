@@ -12,7 +12,9 @@ follow [Semantic Versioning](https://semver.org/).
   suggested analysis, with the reasons, the alternatives and the caveats (technical replicates, small n), and
   open the right section with the settings already chosen. The path is deterministic and every path is tested
   (`tests/test_guida_scelta.py`). Counts in categories and designs with three or more factors are reported as
-  not yet covered.
+  not yet covered. Each suggestion shows what the data table must look like, with an example built on the
+  answers and an empty Excel template to download. With three factors the guide asks whether the third is a
+  context (such as the cell line) or a treatment, and can continue with one two-factor analysis per level.
 - Choice of font for graphs and multi-panel figures (Arial, Helvetica, Calibri, Verdana, Times New Roman,
   Georgia or any installed font), applied also to subscripts and superscripts and kept in SVG and PDF files.
   If the font is not installed, an equivalent font is used and the user is told.

@@ -97,7 +97,7 @@ La virgola decimale degli Excel in italiano viene riconosciuta.
 
 ## Affidabilità dei calcoli
 
-La cartella `tests` contiene 201 test, tra cui il confronto con 7 analisi pubblicate su dati pubblici (cartella `tests/dati_pubblici`: sleep, PlantGrowth, ToothGrowth, InsectSprays, RoundingTimes, aml, Puromycin) e con i risultati di GraphPad Prism su esercizi del corso Babraham (`tests/test_prism.py`: Mann-Whitney con valori pari, Spearman, Friedman con Dunn, ANOVA per misure ripetute con Dunnett). I dati del corso Babraham hanno una licenza non commerciale e non sono inclusi: il test li scarica dal sito Babraham e, se non ci riesce, viene saltato. I test non modificano mai le sessioni salvate né le preferenze.
+La cartella `tests` contiene 207 test, tra cui il confronto con 7 analisi pubblicate su dati pubblici (cartella `tests/dati_pubblici`: sleep, PlantGrowth, ToothGrowth, InsectSprays, RoundingTimes, aml, Puromycin) e con i risultati di GraphPad Prism su esercizi del corso Babraham (`tests/test_prism.py`: Mann-Whitney con valori pari, Spearman, Friedman con Dunn, ANOVA per misure ripetute con Dunnett). I dati del corso Babraham hanno una licenza non commerciale e non sono inclusi: il test li scarica dal sito Babraham e, se non ci riesce, viene saltato. I test non modificano mai le sessioni salvate né le preferenze.
 
 * `test_validazione.py`: confronto con scipy, statsmodels, scikit-posthocs e pingouin.
 * `test_nist.py`: confronto con i valori certificati dei **NIST Statistical Reference Datasets**

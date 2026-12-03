@@ -911,6 +911,11 @@ def section_twoway():
                              reps=reps, a_name=a_name, levels=", ".join(dict.fromkeys(long_w[a_name]))))
             except Exception as e:  # noqa: BLE001
                 st.error(t("Non riesco a interpretare la tabella: {e}", e=e))
+                st.info(t("In stile Prism la prima colonna contiene i livelli del primo fattore, una riga ciascuno, e "
+                          "le colonne successive i valori già calcolati, un valore per replica (per esempio WT 1, "
+                          "WT 2, KO 1, KO 2). Se hai letture grezze, come segnale e normalizzatore per pozzetto, calcola "
+                          "prima i rapporti e la media per esperimento. La pagina 🧭 Scegli l'analisi mostra un "
+                          "esempio della tabella e offre un modello da scaricare."))
                 return
         else:
             df = data_block("tw", EX_TW, False,
@@ -1460,6 +1465,15 @@ def _wizard_reset():
         del st.session_state[k]
 
 
+def _wizard_follow(updates):
+    """Riprende il percorso della guida con alcune risposte cambiate (per esempio da tre a due fattori)."""
+    for k in [k for k in st.session_state if k.startswith("wz_")]:
+        if k not in ("wz_goal",):
+            del st.session_state[k]
+    for k, v in updates.items():
+        st.session_state[f"wz_{k}"] = v
+
+
 def _wizard_apply(adv):
     for k, v in adv.settings.items():
         st.session_state[k] = v
@@ -1474,6 +1488,8 @@ def section_wizard():
                  "Answer a few questions about your experiment: StatLab suggests the analysis, explains why and "
                  "opens the right section with the settings already chosen. You can always change them."))
     answers, shown = {}, []
+    if st.session_state.get("wz_per_level") and st.session_state.get("wz_factors") == "two":
+        answers["per_level"] = True
     while True:
         nxt = [q for q in guided.visible(answers) if q.key not in answers and q not in shown]
         if not nxt:
@@ -1504,6 +1520,21 @@ def section_wizard():
         st.warning(c)
     if adv.steps:
         st.markdown(L("**Poi**", "**Then**") + "\n" + "\n".join(f"- {w}" for w in adv.steps))
+    lay = guided.layout(answers, adv)
+    if lay is not None:
+        st.markdown(L("**Come deve essere la tabella**", "**What the table must look like**"))
+        st.markdown("\n".join(f"- {w}" for w in lay.notes))
+        st.dataframe(lay.example, hide_index=True)
+        buf = io.BytesIO()
+        lay.template.to_excel(buf, index=False)
+        st.download_button(L("📥 Scarica il modello vuoto (Excel)", "📥 Download the empty template (Excel)"),
+                           buf.getvalue(), file_name=L("modello_StatLab.xlsx", "StatLab_template.xlsx"),
+                           key="wz_tpl_dl", mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        st.caption(L("Riempi il modello, poi nella sezione caricalo dalla scheda Dati o incollalo.",
+                     "Fill in the template, then load it in the section's Data tab or paste it."))
+    if adv.followup:
+        label, updates = adv.followup
+        st.button(label, key="wz_follow_b1", type="primary", on_click=_wizard_follow, args=(updates,))
     c1, c2 = st.columns(2)
     if adv.nav:
         c1.button(L("Apri «{s}» con queste impostazioni", "Open «{s}» with these settings").format(s=t(adv.nav)),

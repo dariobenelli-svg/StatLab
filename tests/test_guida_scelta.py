@@ -163,3 +163,92 @@ def test_finestra_nell_app():
     at.run()
     assert not at.exception
     assert any("misure ripetute" in m.value for m in at.markdown if "statlab-test" in m.value)
+
+
+@pytest.mark.parametrize("lang", ["it", "en"])
+def test_ogni_consiglio_mostra_la_forma_della_tabella(lang):
+    i18n.set_lang(lang)
+    for a in _paths():
+        adv = guided.advise(a)
+        lay = guided.layout(a, adv)
+        if adv.nav is None:
+            assert lay is None
+            continue
+        assert lay is not None and lay.notes, a
+        assert list(lay.template.columns) == list(lay.example.columns), a
+        assert lay.template.iloc[:, 1:].isna().all().all() or lay.template.isna().all().all()
+
+
+def test_tabella_di_esempio_a_due_fattori_si_analizza():
+    """La tabella d'esempio della guida per due fattori ripetuti è letta dalla sezione Raggruppate."""
+    a = dict(goal="compare", factors="two", unit="sample", paired="yes", values="ratio", replicates="both", n="3")
+    lay = guided.layout(a, guided.advise(a))
+    first = lay.example.columns[0]
+    long, groups = sc.wide_grouped_to_long(lay.example, 3, first, "Costrutto", "Valore")
+    assert groups == ["Vuoto", "Costrutto A", "Costrutto B"]
+    d = sc.assign_subjects(long, first, "Costrutto", "both").drop(columns="_replica")
+    assert d["Soggetto"].nunique() == 3
+
+
+def test_dalla_guida_ai_risultati_con_la_tabella_di_esempio():
+    """Percorso completo nell'app: guida, sezione aperta, tabella d'esempio incollata, analisi senza errori."""
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
+    at.session_state["proj_lang"] = "it"
+    at.run()
+    answers = [("goal", "compare"), ("factors", "two"), ("unit", "sample"), ("paired", "yes"), ("values", "ratio"),
+               ("replicates", "both"), ("n", "3")]
+    for key, value in answers:
+        at.radio(key=f"wz_{key}").set_value(value)
+        at.run()
+    assert any(d.key == "wz_tpl_dl" for d in at.get("download_button"))
+    at.button(key="wz_apply_b1").click()
+    at.run()
+    assert at.session_state["nav"] == "🧩 Raggruppate"
+    lay = guided.layout(dict(answers), guided.advise(dict(answers)))
+    at.radio(key="tw_fmt").set_value(at.radio(key="tw_fmt").options[0])
+    at.run()
+    at.text_area(key="tww_paste").set_value(lay.example.to_csv(sep="\t", index=False))
+    at.run()
+    at.button(key="tww_b2").click()
+    at.run()
+    assert not at.exception and not at.error, [e.value for e in at.error]
+    assert any("misure ripetute su entrambi i fattori" in m.value for m in at.markdown if "statlab-test" in m.value)
+
+
+def test_terzo_fattore_contesto_o_trattamento():
+    ctx = guided.advise(dict(goal="compare", factors="more", third="context"))
+    trt = guided.advise(dict(goal="compare", factors="more", third="treatment"))
+    assert ctx.nav is None and trt.nav is None
+    assert ctx.followup[1] == {"factors": "two", "per_level": True} and trt.followup
+    assert "contesto" in ctx.title and "contesto" not in trt.title
+    a = dict(goal="compare", factors="two", unit="sample", paired="yes", values="ratio", replicates="both", n="3",
+             per_level=True)
+    adv = guided.advise(a)
+    assert adv.nav == "🧩 Raggruppate" and "terzo fattore" in adv.title
+    assert any("ogni livello del terzo fattore" in s for s in adv.steps)
+
+
+def test_dal_terzo_fattore_si_prosegue_con_due():
+    pytest.importorskip("streamlit")
+    from streamlit.testing.v1 import AppTest
+    at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
+    at.session_state["proj_lang"] = "it"
+    at.run()
+    for key, value in [("goal", "compare"), ("factors", "more"), ("third", "context")]:
+        at.radio(key=f"wz_{key}").set_value(value)
+        at.run()
+    assert not [b for b in at.button if b.key == "wz_apply_b1"]       # nessuna sezione da aprire
+    at.button(key="wz_follow_b1").click()
+    at.run()
+    assert at.session_state["wz_factors"] == "two" and at.session_state["wz_goal"] == "compare"
+    for key, value in [("unit", "sample"), ("paired", "yes"), ("values", "ratio"), ("replicates", "both"),
+                       ("n", "3")]:
+        at.radio(key=f"wz_{key}").set_value(value)
+        at.run()
+    assert not at.exception
+    assert any("una per ogni livello del terzo fattore" in m.value for m in at.markdown)
+    at.button(key="wz_apply_b1").click()
+    at.run()
+    assert at.session_state["nav"] == "🧩 Raggruppate"

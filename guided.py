@@ -56,6 +56,18 @@ QUESTIONS = [
         ("more", ("Tre o più (per esempio costrutto, trattamento e linea cellulare)",
                   "Three or more (for example construct, treatment and cell line)"))],
        lambda a: a.get("goal") == "compare"),
+    _q("third", ("Il terzo fattore è un contesto, come la linea cellulare, o un trattamento?",
+                 "Is the third factor a context, such as the cell line, or a treatment?"),
+       ("Un contesto è l'ambiente in cui ripeti lo stesso esperimento (linea cellulare, tessuto, ceppo): di solito "
+        "si analizza ogni contesto per conto suo. Un trattamento è qualcosa che cambi tu dentro lo stesso esperimento "
+        "(un farmaco, una dose, un tempo).",
+        "A context is the setting in which you repeat the same experiment (cell line, tissue, strain): usually each "
+        "context is analysed on its own. A treatment is something you change within the same experiment (a drug, "
+        "a dose, a time)."),
+       [("context", ("Un contesto (linea cellulare, tessuto, ceppo)", "A context (cell line, tissue, strain)")),
+        ("treatment", ("Un trattamento o una condizione che vario dentro lo stesso esperimento",
+                       "A treatment or condition I vary within the same experiment"))],
+       lambda a: a.get("goal") == "compare" and a.get("factors") == "more"),
     _q("levels", ("Quante condizioni confronti?", "How many conditions do you compare?"),
        ("Contando anche il controllo.", "Including the control."),
        [("two", ("Due", "Two")), ("many", ("Più di due", "More than two"))],
@@ -174,6 +186,7 @@ class Advice:
     cautions: list = field(default_factory=list)
     settings: dict = field(default_factory=dict)       # chiave dello stato -> valore
     steps: list = field(default_factory=list)          # cosa fare dopo aver aperto la sezione
+    followup: tuple | None = None   # (etichetta del pulsante, risposte da impostare) per proseguire nella guida
 
 
 def _common_cautions(a: dict, adv: Advice):
@@ -208,21 +221,52 @@ def _common_cautions(a: dict, adv: Advice):
 
 def _advice_compare(a: dict) -> Advice:
     if a.get("factors") == "more":
+        if a.get("third") == "context":
+            return Advice(
+                L("Tre fattori: un'analisi per ogni livello del contesto",
+                  "Three factors: one analysis for each level of the context"), None,
+                why=[L("Il contesto (per esempio la linea cellulare) cambia l'ambiente in cui ripeti lo stesso "
+                       "esperimento. Si fa un'analisi a due vie per ciascun livello del contesto: risponde a che "
+                       "cosa succede in ogni linea, ed è il modo più comune di presentare questi dati.",
+                       "The context (for example the cell line) changes the setting in which you repeat the same "
+                       "experiment. Run one two-way analysis for each level of the context: it answers what happens "
+                       "in each line, and it is the most common way to present these data."),
+                     L("Per sapere se il contesto cambia la risposta, confronta le analisi una accanto all'altra: "
+                       "se l'effetto c'è, in che direzione va e quanto è grande, con il suo intervallo di confidenza. "
+                       "Un confronto formale dell'entità tra contesti è delicato: le linee cellulari differiscono "
+                       "anche per l'efficienza di trasfezione, che cambia l'entità senza cambiare la biologia.",
+                       "To see whether the context changes the response, compare the analyses side by side: whether "
+                       "the effect is there, its direction and its size, with its confidence interval. A formal "
+                       "comparison of the size across contexts is delicate: cell lines also differ in transfection "
+                       "efficiency, which changes the size without changing the biology.")],
+                cautions=[L("Se vi serve un P formale sulla differenza tra contesti (un modello con i tre fattori), "
+                            "consultate uno statistico.",
+                            "If you need a formal P value for the difference between contexts (a model with the "
+                            "three factors), consult a statistician.")],
+                followup=(L("Prosegui con due fattori, un'analisi per ogni livello del contesto",
+                            "Continue with two factors, one analysis for each level of the context"),
+                          {"factors": "two", "per_level": True}))
         return Advice(
-            L("Tre o più fattori: fuori da ciò che StatLab analizza insieme",
-              "Three or more factors: beyond what StatLab analyses together"), None,
-            why=[L("StatLab analizza al massimo due fattori alla volta. Spesso il terzo fattore è un contesto "
-                   "(per esempio la linea cellulare): allora si fa un'analisi a due vie per ciascun livello e si "
-                   "confrontano gli effetti in modo descrittivo.",
-                   "StatLab analyses at most two factors at a time. Often the third factor is a context (for "
-                   "example the cell line): then run one two-way analysis for each level and compare the effects "
-                   "descriptively.")],
-            cautions=[L("Per un'analisi formale dei tre fattori insieme (un modello lineare misto) consulta uno "
+            L("Tre fattori variati nello stesso esperimento: fuori da ciò che StatLab analizza insieme",
+              "Three factors varied within the same experiment: beyond what StatLab analyses together"), None,
+            why=[L("StatLab analizza al massimo due fattori alla volta. Con tre trattamenti incrociati nello stesso "
+                   "esperimento la domanda di solito è se l'effetto di uno dipende dagli altri due, e serve un "
+                   "modello con i tre fattori insieme.",
+                   "StatLab analyses at most two factors at a time. With three crossed treatments within the same "
+                   "experiment the question is usually whether the effect of one depends on the other two, and a "
+                   "model with the three factors together is needed.")],
+            alternatives=[(L("Due fattori a ogni livello del terzo", "Two factors at each level of the third"),
+                           L("se una delle domande riguarda solo due fattori: analizzi separatamente ciascun livello "
+                             "del terzo, ma senza un test sull'interazione a tre",
+                             "if one of the questions involves only two factors: analyse each level of the third "
+                             "separately, but without a test of the three-way interaction"))],
+            cautions=[L("Per un'analisi formale dei tre fattori insieme (un modello lineare misto) consultate uno "
                         "statistico.",
                         "For a formal analysis of the three factors together (a linear mixed model) consult a "
                         "statistician.")],
-            steps=[L("Ripeti la guida rispondendo «Due» fattori, per ogni livello del terzo.",
-                     "Run the guide again answering «Two» factors, for each level of the third.")])
+            followup=(L("Prosegui comunque con due fattori, un'analisi per ogni livello del terzo",
+                        "Continue anyway with two factors, one analysis for each level of the third"),
+                      {"factors": "two", "per_level": True}))
     ratio, ordinal = a.get("values") == "ratio", a.get("values") == "ordinal"
     paired = a.get("paired") in ("yes", "onefactor")
     if a.get("unit") == "cells":
@@ -275,6 +319,18 @@ def _advice_compare(a: dict) -> Advice:
                                   "interpreta con prudenza, o analizza un fattore alla volta con test sui ranghi.",
                                   "For ordinal scores there is no simple nonparametric two-way ANOVA: interpret with "
                                   "care, or analyse one factor at a time with rank tests."))
+        if a.get("per_level"):
+            adv.title += L(", una per ogni livello del terzo fattore", ", one for each level of the third factor")
+            adv.steps.append(L("Ripeti l'analisi per ogni livello del terzo fattore (per esempio una tabella e "
+                               "un'analisi per ogni linea cellulare). Per non confonderle, salva ciascuna come "
+                               "progetto separato con il nome del livello.",
+                               "Repeat the analysis for each level of the third factor (for example one table and one "
+                               "analysis per cell line). To keep them apart, save each one as a separate project named "
+                               "after the level."))
+            adv.steps.append(L("Poi confronta i risultati delle analisi una accanto all'altra: presenza, direzione ed "
+                               "entità degli effetti, con i loro intervalli di confidenza.",
+                               "Then compare the results of the analyses side by side: presence, direction and size "
+                               "of the effects, with their confidence intervals."))
         adv.steps.append(L("Scegli i confronti multipli nella scheda Analisi in base alla tua domanda.",
                            "Choose the multiple comparisons in the Analysis tab according to your question."))
         _common_cautions(a, adv)
@@ -483,3 +539,127 @@ def advise(a: dict) -> Advice:
                               "Computing percentages and using a t test is unsuitable with small counts. With "
                               "several independent experiments, an acceptable middle way is to compare the "
                               "percentage of each experiment («Compare groups»).")])
+
+
+# ------------------------------------------------------------------------------- forma della tabella
+
+@dataclass
+class Layout:
+    example: object        # pandas.DataFrame con valori di esempio
+    notes: list            # come leggere e riempire la tabella
+    template: object       # pandas.DataFrame vuoto da scaricare e riempire
+
+
+def layout(a: dict, adv: Advice):
+    """Un esempio della tabella che la sezione di destinazione si aspetta, costruito sulle risposte."""
+    import pandas as pd
+    if adv.nav is None:
+        return None
+    reps = 3
+    exp = L("Esperimento", "Experiment")
+    raw = a.get("replicates") == "both"
+    pre = [L("Un valore per replica indipendente: se hai più pozzetti per esperimento, fai prima la media dei "
+             "pozzetti.", "One value per independent replicate: if you have several wells per experiment, average "
+             "the wells first.")] if raw else []
+    if a.get("values") == "ratio":
+        pre.append(L("Se misuri due letture per pozzetto (segnale e normalizzatore, banda e controllo di caricamento), "
+                     "calcola prima il rapporto pozzetto per pozzetto, poi la media. Non dividere per il controllo: "
+                     "il logaritmo e il disegno appaiato fanno già il confronto dentro ogni esperimento.",
+                     "If you read two values per well (signal and normaliser, band and loading control), first compute "
+                     "the ratio well by well, then the mean. Do not divide by the control: the logarithm and the "
+                     "paired design already compare within each experiment."))
+    nav = adv.nav
+    if nav == NAV["compare1"]:
+        conds = [L("Controllo", "Control"), L("Trattamento A", "Treatment A")] + \
+                ([L("Trattamento B", "Treatment B")] if a.get("levels") == "many" else [])
+        vals = [[1.00, 0.92, 1.08], [1.85, 1.62, 2.10], [1.31, 1.18, 1.44]]
+        ex = pd.DataFrame({c: v for c, v in zip(conds, vals)})
+        notes = [L("Una colonna per condizione, con il nome della condizione come intestazione.",
+                   "One column per condition, with the condition's name as header.")]
+        notes.append(L("Ogni riga è un esperimento: la riga 1 di ogni colonna viene dallo stesso esperimento.",
+                       "Each row is one experiment: row 1 of every column comes from the same experiment.")
+                     if a.get("paired") == "yes" else
+                     L("Le righe non sono legate tra loro: ogni valore è un campione indipendente, e le colonne possono "
+                       "avere lunghezze diverse.", "Rows are not linked: each value is an independent sample, and "
+                       "columns may have different lengths."))
+        tpl = pd.DataFrame({c: [None] * reps for c in conds})
+        return Layout(ex, pre + notes, tpl)
+    if nav == NAV["compare2"]:
+        a_lv = [L("Non trattato", "Untreated"), L("Trattato", "Treated")]
+        groups = [L("Vuoto", "Empty"), L("Costrutto A", "Construct A"), L("Costrutto B", "Construct B")]
+        first = L("Trattamento", "Treatment")
+        base = {L("Vuoto", "Empty"): 1.0, L("Costrutto A", "Construct A"): 4.0, L("Costrutto B", "Construct B"): 9.0}
+        cols = {first: a_lv}
+        tcols = {first: a_lv}
+        for g in groups:
+            for r in range(1, reps + 1):
+                cols[f"{g} {r}"] = [round(base[g] * (1 + 0.1 * r) * f, 2) for f in (1.0, 1.6)]
+                tcols[f"{g} {r}"] = [None, None]
+        notes = [L("Prima colonna: i livelli del primo fattore, uno per riga.",
+                   "First column: the levels of the first factor, one per row."),
+                 L("Poi, per ogni livello del secondo fattore, tante colonne quante sono le repliche, una accanto "
+                   "all'altra, con il nome del livello seguito dal numero della replica.",
+                   "Then, for each level of the second factor, as many columns as replicates, side by side, named "
+                   "with the level followed by the replicate number.")]
+        if a.get("paired") == "yes":
+            notes.append(L("Il numero della replica è l'esperimento: «Vuoto 1», «Costrutto A 1» e «Costrutto B 1», in "
+                           "tutte le righe, vengono dallo stesso esperimento. Ogni esperimento deve contenere tutte "
+                           "le condizioni.",
+                           "The replicate number is the experiment: «Empty 1», «Construct A 1» and «Construct B 1», "
+                           "in every row, come from the same experiment. Each experiment must contain all "
+                           "conditions."))
+        elif a.get("paired") == "onefactor":
+            notes.append(L("Il numero della replica identifica il soggetto (per esempio l'animale) misurato più volte: "
+                           "nella scheda Analisi indichi quale fattore è ripetuto.",
+                           "The replicate number identifies the subject (for example the animal) measured several "
+                           "times: in the Analysis tab you indicate which factor is repeated."))
+        notes.append(L("Nella scheda Dati scegli il formato «Stile Prism».",
+                       "In the Data tab choose the «Prism style» format."))
+        return Layout(pd.DataFrame(cols), pre + notes, pd.DataFrame(tcols))
+    if nav == NAV["cells"]:
+        cond, rep, val = L("Condizione", "Condition"), exp, L("Valore per cellula", "Value per cell")
+        ex = pd.DataFrame({cond: [L("Controllo", "Control")] * 2 + [L("Trattato", "Treated")] * 2,
+                           rep: ["1", "2", "1", "2"], val: [102, 97, 151, 139]})
+        notes = [L("Una riga per cellula: condizione, esperimento a cui appartiene e valore misurato.",
+                   "One row per cell: condition, the experiment it belongs to and the measured value.")]
+        tpl = pd.DataFrame({cond: [None] * 4, rep: [None] * 4, val: [None] * 4})
+        return Layout(ex, notes, tpl)
+    if nav == NAV["curve"]:
+        p = a.get("param")
+        xname = {"halflife": L("Tempo (h)", "Time (h)"), "ec50": L("Dose (nM)", "Dose (nM)"),
+                 "slope": L("Tempo (min)", "Time (min)"), "km": L("Substrato (µM)", "Substrate (µM)"),
+                 "standard": L("Standard (µg/ml)", "Standard (µg/ml)")}[p]
+        xs = {"halflife": [0, 2, 4, 8], "ec50": [0.1, 1, 10, 100], "slope": [0, 5, 10, 15],
+              "km": [1, 5, 20, 80], "standard": [0, 0.25, 0.5, 1]}[p]
+        ys = {"halflife": [100, 71, 52, 27], "ec50": [98, 85, 40, 8], "slope": [0.10, 0.32, 0.55, 0.78],
+              "km": [12, 38, 70, 88], "standard": [0.05, 0.21, 0.40, 0.79]}[p]
+        series = [L("Selvatica", "Wild type"), L("Mutante", "Mutant")] if a.get("curves") == "several" else \
+            [L("Valore", "Value")]
+        cols, tcols = {xname: xs}, {xname: [None] * len(xs)}
+        for si, s in enumerate(series):
+            for r in range(1, reps + 1):
+                cols[f"{s} {r}"] = [round(y * (1 - 0.15 * si) * (0.96 + 0.03 * r), 2) if xi else y
+                                    for xi, y in enumerate(ys)]
+                tcols[f"{s} {r}"] = [None] * len(xs)
+        notes = [L("Prima colonna: X. Poi una colonna Y per ogni replica, con le repliche della stessa serie una "
+                   "accanto all'altra.", "First column: X. Then one Y column per replicate, with the replicates of "
+                   "the same series side by side.")]
+        if p == "halflife":
+            notes.append(L("Valori già normalizzati sul controllo di caricamento ed espressi come % del tempo 0.",
+                           "Values already normalized to the loading control and expressed as % of time 0."))
+        return Layout(pd.DataFrame(cols), pre + notes, pd.DataFrame(tcols))
+    if nav == NAV["assoc"]:
+        x, y = L("Misura X", "Measure X"), L("Misura Y", "Measure Y")
+        ex = pd.DataFrame({x: [1.2, 2.5, 3.1, 4.0], y: [0.9, 2.2, 2.6, 3.8]})
+        return Layout(ex, [L("Una riga per campione, con le due misure fatte sullo stesso campione.",
+                             "One row per sample, with the two measures made on the same sample.")],
+                      pd.DataFrame({x: [None] * 4, y: [None] * 4}))
+    if nav == NAV["survival"]:
+        tm, ev, gr = L("Giorni", "Days"), L("Evento (1=sì, 0=censurato)", "Event (1=yes, 0=censored)"), \
+            L("Gruppo", "Group")
+        ex = pd.DataFrame({tm: [12, 30, 45, 60], ev: [1, 1, 0, 0],
+                           gr: [L("Controllo", "Control")] * 2 + [L("Trattato", "Treated")] * 2})
+        return Layout(ex, [L("Una riga per soggetto: tempo di osservazione, evento (1 avvenuto, 0 censurato) e gruppo.",
+                             "One row per subject: observation time, event (1 occurred, 0 censored) and group.")],
+                      pd.DataFrame({tm: [None] * 4, ev: [None] * 4, gr: [None] * 4}))
+    return None

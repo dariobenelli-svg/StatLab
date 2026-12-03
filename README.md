@@ -121,7 +121,7 @@ Every section has a **Load the example** button with a small invented dataset.
 
 ## Validation
 
-The `tests` folder contains 201 automated tests (`.github/workflows/tests.yml`). They run automatically on
+The `tests` folder contains 207 automated tests (`.github/workflows/tests.yml`). They run automatically on
 Linux at every change to the code, and on macOS once a week.
 
 - **NIST Statistical Reference Datasets** (`tests/test_nist.py`): 34 datasets with certified values for

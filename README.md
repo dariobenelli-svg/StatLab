@@ -24,6 +24,7 @@ are disabled.
 
 | Section | Analyses |
 |---|---|
+| **Choose the analysis** | A guided start for users who are not sure which test to run: a few multiple-choice questions about the experiment (what is compared, how replicates are linked, what kind of values) lead to a suggested analysis with the reasons, the alternatives and the caveats, and open the right section with the settings already chosen |
 | **Columns** | Descriptive statistics and normality (Shapiro-Wilk); Student, Welch and paired t tests; Mann-Whitney; Wilcoxon; one-way ANOVA with Tukey, Dunnett, Šidák, Holm-Šidák or Bonferroni; Welch ANOVA with Games-Howell; Kruskal-Wallis with Dunn; repeated-measures ANOVA with Geisser-Greenhouse correction and Šidák, Holm-Šidák, Bonferroni or paired Dunnett comparisons; Friedman with Dunn; one-sample tests against a theoretical value |
 | **XY and curves** | Linear regression; four-parameter and standard-slope dose-response (EC50/IC50 with 95% CI); exponential decay (half-life); one-phase association; exponential growth (doubling time); Michaelis-Menten; curve comparison (extra sum-of-squares F test); interpolation of unknowns from a standard curve |
 | **Grouped** | Two-way ANOVA (type III sums of squares, unbalanced designs allowed), with or without interaction, and comparisons within each level |
@@ -120,7 +121,7 @@ Every section has a **Load the example** button with a small invented dataset.
 
 ## Validation
 
-The `tests` folder contains 189 automated tests (`.github/workflows/tests.yml`). They run automatically on
+The `tests` folder contains 201 automated tests (`.github/workflows/tests.yml`). They run automatically on
 Linux at every change to the code, and on macOS once a week.
 
 - **NIST Statistical Reference Datasets** (`tests/test_nist.py`): 34 datasets with certified values for

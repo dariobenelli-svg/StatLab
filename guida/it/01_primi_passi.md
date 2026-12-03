@@ -10,6 +10,7 @@ I dati restano sul tuo computer. StatLab si apre nel browser, ma lavora solo in 
 
 | Sezione | Quando usarla |
 |---|---|
+| 🧭 Scegli l'analisi | Non sai quale test usare: poche domande sull'esperimento e StatLab propone l'analisi, spiega perché e apre la sezione giusta già impostata |
 | 🔢 Colonne | Confrontare gruppi: controllo contro uno o più trattamenti |
 | 📉 XY e curve | Dose-risposta, cinetiche, rette di taratura |
 | 🧩 Raggruppate | Due fattori insieme, per esempio tempo e genotipo |

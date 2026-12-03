@@ -10,6 +10,7 @@ Your data stay on your computer. StatLab opens in your web browser, but it works
 
 | Section | When to use it |
 |---|---|
+| 🧭 Choose the analysis | You are not sure which test to use: a few questions about the experiment, and StatLab suggests the analysis, explains why and opens the right section already set up |
 | 🔢 Columns | Comparing groups: a control against one or more treatments |
 | 📉 XY and curves | Dose-response, kinetics, standard curves |
 | 🧩 Grouped | Two factors together, for example time and genotype |

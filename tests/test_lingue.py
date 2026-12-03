@@ -81,6 +81,7 @@ def test_progetto_indipendente_dalla_lingua():
     import project
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
     at.session_state["proj_lang"] = "en" if "en" in LANGS else "it"
+    at.session_state["nav"] = "🔢 Colonne"
     at.run()
     assert not at.exception
     at.button(key="col_b6").click()          # all'avvio la tabella è vuota: si carica l'esempio

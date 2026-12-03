@@ -149,6 +149,9 @@ def test_avvio_con_tabelle_vuote_e_esempio_a_richiesta():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
     at.run()
+    assert at.session_state["nav"] == "🧭 Scegli l'analisi"               # all'avvio la guida alla scelta
+    at.session_state["nav"] = "🔢 Colonne"
+    at.run()
     assert not at.session_state["col_base"].notna().any().any()          # nessun dato all'avvio
     assert not at.error and not at.exception
     at.button(key="col_b6").click()

@@ -21,6 +21,7 @@ import plots as pl
 
 i18n.add_patterns(["{x} (le righe)", "{x} (le colonne)", "Livelli di {b} entro ogni {a}", "Parametri {n}",
                    "Bontà {n}"])
+import guided
 import interpret as ip
 import project
 import stats_core as sc
@@ -1454,6 +1455,62 @@ def _goto_chapter(num):
     st.session_state["help_ch"] = num
 
 
+def _wizard_reset():
+    for k in [k for k in st.session_state if k.startswith("wz_")]:
+        del st.session_state[k]
+
+
+def _wizard_apply(adv):
+    for k, v in adv.settings.items():
+        st.session_state[k] = v
+    st.session_state["nav"] = adv.nav
+
+
+def section_wizard():
+    L = guided.L
+    st.markdown(L("### Da dove parto?", "### Where do I start?"))
+    st.caption(L("Rispondi a poche domande sul tuo esperimento: StatLab propone l'analisi, spiega perché e apre la "
+                 "sezione giusta con le impostazioni già scelte. Puoi sempre cambiarle.",
+                 "Answer a few questions about your experiment: StatLab suggests the analysis, explains why and "
+                 "opens the right section with the settings already chosen. You can always change them."))
+    answers, shown = {}, []
+    while True:
+        nxt = [q for q in guided.visible(answers) if q.key not in answers and q not in shown]
+        if not nxt:
+            break
+        q = nxt[0]
+        shown.append(q)
+        labels = dict(q.options)
+        val = st.radio(L(*q.text), [v for v, _ in q.options], index=None, key=f"wz_{q.key}",
+                       format_func=lambda v, lab=labels: L(*lab[v]))
+        st.caption(L(*q.help))
+        if val is None:
+            break
+        answers[q.key] = val
+    # risposte rimaste da un percorso precedente e non più pertinenti: non contano
+    if not guided.complete(answers):
+        if answers:
+            st.button(L("↺ Ricomincia", "↺ Start again"), key="wz_reset_b1", on_click=_wizard_reset)
+        return
+    adv = guided.advise(answers)
+    st.divider()
+    st.markdown(L("#### Analisi consigliata: ", "#### Suggested analysis: ") + adv.title)
+    if adv.why:
+        st.markdown(L("**Perché**", "**Why**") + "\n" + "\n".join(f"- {w}" for w in adv.why))
+    if adv.alternatives:
+        st.markdown(L("**Alternative**", "**Alternatives**") + "\n" +
+                    "\n".join(f"- **{n}**: {w}" for n, w in adv.alternatives))
+    for c in adv.cautions:
+        st.warning(c)
+    if adv.steps:
+        st.markdown(L("**Poi**", "**Then**") + "\n" + "\n".join(f"- {w}" for w in adv.steps))
+    c1, c2 = st.columns(2)
+    if adv.nav:
+        c1.button(L("Apri «{s}» con queste impostazioni", "Open «{s}» with these settings").format(s=t(adv.nav)),
+                  key="wz_apply_b1", type="primary", on_click=_wizard_apply, args=(adv,))
+    c2.button(L("↺ Ricomincia", "↺ Start again"), key="wz_reset_b2", on_click=_wizard_reset)
+
+
 def section_help():
     chapters = guide_chapters(i18n.lang())
     if not chapters:
@@ -1542,7 +1599,7 @@ with st.sidebar:
     st.divider()
     st.markdown(t("""
 **Come si usa**
-1. Scegli la scheda in base al tipo di dati.
+1. Non sai quale analisi fare? Parti da **🧭 Scegli l'analisi**. Altrimenti scegli la scheda in base al tipo di dati.
 2. In **Dati** incolla o scrivi i valori (oppure premi «Carica l'esempio» per provare).
 3. In **Analisi** scegli il disegno sperimentale: il test viene selezionato di conseguenza.
 4. In **Grafico** personalizza e scarica la figura.
@@ -1551,6 +1608,7 @@ with st.sidebar:
 
 st.title(t("StatLab"))
 SECTIONS = {
+    "🧭 Scegli l'analisi": section_wizard,
     "🔢 Colonne": section_columns,
     "📉 XY e curve": section_xy,
     "🧩 Raggruppate": section_twoway,
@@ -1574,9 +1632,9 @@ for _k in list(st.session_state.keys()):
         pass
 
 if "nav" not in st.session_state:
-    st.session_state["nav"] = "🔢 Colonne"
+    st.session_state["nav"] = "🧭 Scegli l'analisi"
 section = st.segmented_control(t("Sezione"), list(SECTIONS), key="nav", label_visibility="collapsed", format_func=t)
-SECTIONS[section or "🔢 Colonne"]()
+SECTIONS[section or "🧭 Scegli l'analisi"]()
 
 # ---------------------------------------------------------------- salvataggio (dopo le sezioni:
 # così il file contiene anche le modifiche appena fatte nelle tabelle)

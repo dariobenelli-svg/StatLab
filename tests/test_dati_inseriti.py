@@ -77,6 +77,7 @@ def _app():
     from streamlit.testing.v1 import AppTest
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
     at.session_state["proj_lang"] = "it"
+    at.session_state["nav"] = "🔢 Colonne"
     at.run()
     return at
 

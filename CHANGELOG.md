@@ -8,6 +8,11 @@ follow [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- "Choose the analysis", the new start page: a few multiple-choice questions about the experiment lead to a
+  suggested analysis, with the reasons, the alternatives and the caveats (technical replicates, small n), and
+  open the right section with the settings already chosen. The path is deterministic and every path is tested
+  (`tests/test_guida_scelta.py`). Counts in categories and designs with three or more factors are reported as
+  not yet covered.
 - Choice of font for graphs and multi-panel figures (Arial, Helvetica, Calibri, Verdana, Times New Roman,
   Georgia or any installed font), applied also to subscripts and superscripts and kept in SVG and PDF files.
   If the font is not installed, an equivalent font is used and the user is told.

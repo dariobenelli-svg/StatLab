@@ -771,5 +771,7 @@
  " e altre {k}": " and {k} more",
  "Colonna «{c}»: valori che si possono leggere in due modi: {cells}. StatLab li legge come decimali («{v}» = {a}); se intendevi le migliaia ({b}), scrivili senza separatore.": "Column “{c}”: values that can be read in two ways: {cells}. StatLab reads them as decimals (“{v}” = {a}); if you meant thousands ({b}), write them without a separator.",
  "Ci sono avvisi sui dati inseriti (celle escluse o lette in modo ambiguo): controllali nella scheda 📋 Dati prima di usare questi risultati.": "There are warnings about the data you entered (cells excluded or read ambiguously): check them in the 📋 Data tab before using these results.",
- "Righe escluse perché non contengono un numero: {cells}.": "Rows excluded because they do not contain a number: {cells}."
+ "Righe escluse perché non contengono un numero: {cells}.": "Rows excluded because they do not contain a number: {cells}.",
+ "🧭 Scegli l'analisi": "🧭 Choose the analysis",
+ "\n**Come si usa**\n1. Non sai quale analisi fare? Parti da **🧭 Scegli l'analisi**. Altrimenti scegli la scheda in base al tipo di dati.\n2. In **Dati** incolla o scrivi i valori (oppure premi «Carica l'esempio» per provare).\n3. In **Analisi** scegli il disegno sperimentale: il test viene selezionato di conseguenza.\n4. In **Grafico** personalizza e scarica la figura.\n": "\n**How to use it**\n1. Not sure which analysis to run? Start from **🧭 Choose the analysis**. Otherwise choose the tab according to the type of data.\n2. In **Data** paste or type the values (or press «Load the example» to try it out).\n3. In **Analysis** choose the experimental design: the test is selected accordingly.\n4. In **Graph** customize and download the figure.\n"
 }

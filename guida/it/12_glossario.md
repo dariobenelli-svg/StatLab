@@ -41,6 +41,14 @@ Scrivi sempre nella didascalia quale hai usato. Molte riviste preferiscono DS o 
 
 **Sfericità e correzione di Geisser-Greenhouse.** Nelle misure ripetute, l'ANOVA presuppone che le differenze tra tutte le coppie di condizioni abbiano la stessa variabilità. La correzione di Geisser-Greenhouse corregge il test quando questa ipotesi non regge: lasciala attiva.
 
+**Confronti pianificati.** Pochi confronti scelti in base all'ipotesi **prima** di vedere i risultati. La correzione per i confronti multipli (per esempio quella di **Holm**, che ordina i P dal più piccolo e applica una soglia via via meno severa) riguarda solo questi confronti, quindi la potenza è maggiore che confrontando tutto con tutto.
+
+**Differenza tra due effetti.** Il test che chiede se l'effetto di una condizione cambia tra due livelli dell'altro fattore (per esempio se l'effetto di un gene è diverso con e senza farmaco). Un confronto significativo e uno non significativo non bastano a dirlo.
+
+**Media geometrica.** La media calcolata sui logaritmi e riportata nella scala originale. È la media giusta per i rapporti e i fold change: un raddoppio e un dimezzamento si compensano.
+
+**Grafico a foresta.** Un grafico con una riga per confronto: la stima (differenza o rapporto) con il suo intervallo di confidenza e una linea verticale di nessun effetto (0, oppure 1 per i rapporti). Un intervallo che non tocca la linea indica un confronto significativo.
+
 **Interazione.** In un disegno con due fattori, c'è interazione quando l'effetto di un fattore dipende dal livello dell'altro (per esempio, il trattamento funziona nel WT ma non nel KO).
 
 **Fold change e log₂ fold change.** Il fold change è il rapporto trattato/controllo: 2 significa il doppio, 0.5 la metà. Il log₂ fold change rende simmetrici aumenti e diminuzioni: un raddoppio vale 1, un dimezzamento vale meno 1, nessun cambiamento vale 0.

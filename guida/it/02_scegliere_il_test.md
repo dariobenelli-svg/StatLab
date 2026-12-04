@@ -2,6 +2,8 @@
 
 In StatLab non scegli il test per nome: rispondi ad alcune domande sul tuo esperimento e il programma esegue il test adatto. Queste sono le domande, nell'ordine in cui conviene farsele.
 
+Le stesse domande, in forma di scelta multipla, sono nella pagina iniziale **🧭 Scegli l'analisi**. Le domande cambiano secondo le risposte precedenti: per esempio quella sui confronti compare solo con più di due gruppi. Alla fine StatLab propone l'analisi, spiega perché, elenca le alternative e le cautele (repliche tecniche, pochi esperimenti), mostra come deve essere fatta la tabella dei dati, con un esempio costruito sulle tue risposte e un modello Excel vuoto da scaricare, e apre la sezione giusta con le impostazioni già scelte. Con tre fattori chiede se il terzo è un contesto (per esempio la linea cellulare) o un trattamento: nel primo caso propone un'analisi a due fattori per ciascun livello. I conteggi in categorie e i disegni a tre fattori veri e propri non sono ancora coperti, e la pagina lo dice.
+
 ### 1. Che tipo di dati ho?
 
 | I miei dati sono… | Sezione |
@@ -45,6 +47,8 @@ Un avvertimento pratico: con pochi valori i test non parametrici possono essere 
 | Ogni gruppo contro un valore fisso (per esempio 100%) | Test t a un campione | Test di Wilcoxon dei ranghi con segno |
 | 2 fattori (per esempio tempo e genotipo) | ANOVA a due vie | Non disponibile |
 | 2 fattori, con misure ripetute | ANOVA a due vie per misure ripetute | Non disponibile |
+| 2 fattori, pochi confronti decisi prima dell'esperimento | Confronti pianificati (t appaiato o di Welch, correzione di Holm sui soli confronti scelti) | Controllo sui ranghi (Wilcoxon o Mann-Whitney) |
+| L'effetto di una condizione cambia tra due livelli dell'altro fattore? | Test della differenza tra i due effetti | |
 | Dose-risposta, cinetiche, taratura | Regressione lineare o non lineare | |
 | Relazione tra due misure | Correlazione di Pearson | Correlazione di Spearman |
 | Molte cellule per esperimento | Test sulle medie degli esperimenti (SuperPlot) | Test sulle mediane degli esperimenti |
@@ -63,3 +67,9 @@ Con tre o più gruppi, il test globale (ANOVA o Kruskal-Wallis) dice solo se **a
 - **Dunn**: dopo i test non parametrici.
 
 Decidi quali confronti ti interessano **prima** di guardare i risultati: è quello che chiedono revisori e riviste.
+
+### Confronti pianificati: quando invece di tutti i confronti
+
+Se l'ipotesi riguarda pochi confronti precisi, decisi prima dell'esperimento (per esempio gene A contro il vettore vuoto e A+B contro gene A), non serve confrontare tutto con tutto. Nella sezione 🧩 Raggruppate puoi scegliere solo quei confronti: la correzione per i confronti multipli riguarda solo loro e la potenza è maggiore. La condizione è che la scelta venga davvero prima dei risultati; scegliere dopo aver visto quali confronti escono significativi gonfia i falsi positivi.
+
+Un errore frequente: un confronto significativo in un livello (per esempio senza farmaco) e non significativo nell'altro (con il farmaco) **non** dimostra che l'effetto cambi tra i due livelli. Per dirlo serve il test diretto della differenza tra i due effetti, che StatLab fa nello stesso pannello e richiama con un avviso quando trova questa situazione. I dettagli, con il grafico dei rapporti per esperimento e il grafico a foresta, sono nel capitolo «Raggruppate».

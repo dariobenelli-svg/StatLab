@@ -41,6 +41,14 @@ Always state in the figure legend which one you used. Many journals prefer SD or
 
 **Sphericity and the Geisser-Greenhouse correction.** In repeated measures, ANOVA assumes that the differences between all pairs of conditions have the same variability. The Geisser-Greenhouse correction adjusts the test when this assumption does not hold: keep it on.
 
+**Planned comparisons.** A few comparisons chosen from the hypothesis **before** seeing the results. The correction for multiple comparisons (for example **Holm**'s, which orders the P values from the smallest and applies a progressively less strict threshold) covers only these comparisons, so the power is greater than comparing everything with everything.
+
+**Difference between two effects.** The test that asks whether the effect of one condition changes between two levels of the other factor (for example whether the effect of a gene differs with and without a drug). One significant and one non-significant comparison are not enough to say so.
+
+**Geometric mean.** The mean computed on the logarithms and reported on the original scale. It is the right mean for ratios and fold changes: a doubling and a halving cancel out.
+
+**Forest plot.** A graph with one row per comparison: the estimate (difference or ratio) with its confidence interval and a vertical line of no effect (0, or 1 for ratios). An interval that does not touch the line indicates a significant comparison.
+
 **Interaction.** In a design with two factors, there is an interaction when the effect of one factor depends on the level of the other (for example, the treatment works in the WT but not in the KO).
 
 **Fold change and log₂ fold change.** The fold change is the treated/control ratio: 2 means double, 0.5 means half. The log₂ fold change makes increases and decreases symmetric: a doubling is 1, a halving is minus 1, no change is 0.

@@ -53,7 +53,9 @@ def test_file_excel_del_piano():
     assert voci["Quanti fattori?"] == "Uno"
     versioni = pd.read_excel(xl, "Versioni")
     assert len(versioni) == 2 and "Disegno sperimentale" in versioni.iloc[1, 3]
-    assert pd.read_excel(xl, "Dati", dtype=str).equals(DATI.astype(str).astype(object))
+    dati = pd.read_excel(xl, "Dati", dtype=str)                 # confronto sui valori: con pandas 3 i tipi
+    assert list(dati.columns) == list(DATI.columns)             # delle colonne di testo sono diversi
+    assert dati.to_numpy().tolist() == DATI.astype(str).to_numpy().tolist()
     assert plan.load_history(plan.dump_history([v1, v2])) == [v1, v2]
     assert plan.load_history("non json") == []
 

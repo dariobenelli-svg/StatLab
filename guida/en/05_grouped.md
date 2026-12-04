@@ -96,9 +96,9 @@ The **⚖️ Normalization (percent or fold change relative to a reference level
 
 ### Planned comparisons
 
-If **before the experiment** you had decided a few specific comparisons (for example gene A against the empty vector and A+B against gene A, in each treatment), in the **🧮 Analysis** tab open **«🎯 Planned comparisons and difference between two effects»** and choose only those. Each comparison uses its own test (paired t if each experiment contains both conditions) and Holm's correction covers only the chosen comparisons: power is higher than comparing everything with everything.
+If **before the experiment** you had decided a few specific comparisons (for example gene A against the empty vector and A+B against A, in each treatment), in the **🧮 Analysis** tab open **«🎯 Planned comparisons and difference between two effects»** and choose only those. Each comparison uses its own test (paired t if each experiment contains both conditions) and Holm's correction covers only the chosen comparisons: power is higher than comparing everything with everything.
 
-Below, the test **«Does the effect of a condition change between two levels of the other factor?»** answers questions such as «is the effect of gene B different with and without drug?». One significant comparison and one non-significant are not enough to say so: this test is needed.
+Below, the test **«Does the effect of a condition change between two levels of the other factor?»** answers questions such as «is the effect of gene B different with and without the drug?». One significant comparison and one non-significant are not enough to say so: this test is needed.
 
 If the same comparison is significant at one level and not at the other, StatLab says so in a yellow warning and gives at once the direct test of the difference between the two effects. Below is the **graph of the ratio in each experiment**: one symbol per experiment (the same at every level), the geometric mean with its confidence interval and how many experiments lie above 1. It shows how consistent the effect is, better than a single P value.
 

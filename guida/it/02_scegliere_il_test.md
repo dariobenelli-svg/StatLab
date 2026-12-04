@@ -70,7 +70,7 @@ Decidi quali confronti ti interessano **prima** di guardare i risultati: è quel
 
 ### Confronti pianificati: quando invece di tutti i confronti
 
-Se l'ipotesi riguarda pochi confronti precisi, decisi prima dell'esperimento (per esempio gene A contro il vettore vuoto e A+B contro gene A), non serve confrontare tutto con tutto. Nella sezione 🧩 Raggruppate puoi scegliere solo quei confronti: la correzione per i confronti multipli riguarda solo loro e la potenza è maggiore. La condizione è che la scelta venga davvero prima dei risultati; scegliere dopo aver visto quali confronti escono significativi gonfia i falsi positivi.
+Se l'ipotesi riguarda pochi confronti precisi, decisi prima dell'esperimento (per esempio il gene A contro il vettore vuoto e A+B contro A), non serve confrontare tutto con tutto. Nella sezione 🧩 Raggruppate puoi scegliere solo quei confronti: la correzione per i confronti multipli riguarda solo loro e la potenza è maggiore. La condizione è che la scelta venga davvero prima dei risultati; scegliere dopo aver visto quali confronti escono significativi gonfia i falsi positivi.
 
 Un errore frequente: un confronto significativo in un livello (per esempio senza farmaco) e non significativo nell'altro (con il farmaco) **non** dimostra che l'effetto cambi tra i due livelli. Per dirlo serve il test diretto della differenza tra i due effetti, che StatLab fa nello stesso pannello e richiama con un avviso quando trova questa situazione. I dettagli, con il grafico dei rapporti per esperimento e il grafico a foresta, sono nel capitolo «Raggruppate».
 

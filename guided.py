@@ -49,9 +49,9 @@ QUESTIONS = [
     # ---- A. confronto di gruppi
     _q("factors", ("Quanti fattori hai variato nell'esperimento?", "How many factors did you vary?"),
        ("Un fattore è ciò che cambi tra le condizioni. Solo il trattamento: uno. Costrutto e trattamento "
-        "(per esempio vuoto, gene A, A+B, ciascuno non trattato o con farmaco): due.",
+        "(per esempio vettore vuoto, gene A, gene A più gene B, ciascuno senza farmaco o con un farmaco): due.",
         "A factor is what you change between conditions. Treatment only: one. Construct and treatment "
-        "(for example empty vector, gene A, A+B, each untreated or with drug): two."),
+        "(for example empty vector, gene A, gene A plus gene B, each without or with a drug): two."),
        [("one", ("Uno", "One")), ("two", ("Due", "Two")),
         ("more", ("Tre o più (per esempio costrutto, trattamento e linea cellulare)",
                   "Three or more (for example construct, treatment and cell line)"))],
@@ -101,9 +101,9 @@ QUESTIONS = [
        lambda a: a.get("goal") == "compare" and a.get("factors") == "one" and a.get("levels") == "many"),
     _q("plan", ("Avevi deciso prima dell'esperimento pochi confronti precisi?",
                 "Had you decided a few specific comparisons before the experiment?"),
-       ("Per esempio: gene A contro il vettore vuoto e A+B contro gene A, in ciascun trattamento. Scegliere "
+       ("Per esempio: A contro il vettore vuoto e A+B contro A, in ciascun trattamento. Scegliere "
         "solo quei confronti dà più potenza che confrontare tutto con tutto, ma vanno decisi prima di vedere i dati.",
-        "For example: gene A against the empty vector and A+B against gene A, in each treatment. Choosing "
+        "For example: A against the empty vector and A+B against A, in each treatment. Choosing "
         "only those comparisons gives more power than comparing everything with everything, but they must be "
         "decided before seeing the data."),
        [("yes", ("Sì, pochi confronti precisi", "Yes, a few specific comparisons")),
@@ -302,8 +302,8 @@ def _advice_compare(a: dict) -> Advice:
                                                              if paired else ""), NAV["compare2"])
         adv.settings["tw_design"] = design
         adv.why.append(L("Due fattori insieme: l'ANOVA a due vie stima l'effetto di ciascuno e soprattutto "
-                         "l'interazione, cioè se l'effetto di un fattore cambia con l'altro (per esempio se gene B "
-                         "modifica l'effetto di gene A).",
+                         "l'interazione, cioè se l'effetto di un fattore cambia con l'altro (per esempio se il gene B "
+                         "modifica l'effetto del gene A).",
                          "Two factors together: two-way ANOVA estimates the effect of each and, above all, the "
                          "interaction, that is whether the effect of one factor changes with the other (for "
                          "example whether gene B changes the effect of gene A)."))
@@ -354,10 +354,10 @@ def _advice_compare(a: dict) -> Advice:
                                "effects» and choose only the comparisons decided beforehand, with Holm's "
                                "correction."))
             adv.steps.append(L("Per sapere se un effetto cambia tra i livelli dell'altro fattore (per esempio se "
-                               "l'effetto di gene B è diverso con e senza farmaco) usa il test subito sotto: un "
+                               "l'effetto del gene B è diverso con e senza farmaco) usa il test subito sotto: un "
                                "confronto significativo e uno no non bastano a dirlo.",
                                "To know whether an effect changes between the levels of the other factor (for "
-                               "example whether the effect of gene B differs with and without drug) use the "
+                               "example whether the effect of gene B differs with and without the drug) use the "
                                "test just below: one significant comparison and one non-significant are not "
                                "enough to say so."))
             adv.alternatives.append((L("Tutti i confronti con l'ANOVA", "All comparisons with the ANOVA"),
@@ -595,10 +595,10 @@ def layout(a: dict, adv: Advice):
              "pozzetti.", "One value per independent replicate: if you have several wells per experiment, average "
              "the wells first.")] if raw else []
     if a.get("values") == "ratio":
-        pre.append(L("Se misuri due letture per pozzetto (segnale e normalizzatore, banda e controllo di caricamento), "
+        pre.append(L("Se misuri due letture per pozzetto (segnale e normalizzatore interno, banda e controllo di caricamento), "
                      "calcola prima il rapporto pozzetto per pozzetto, poi la media. Non dividere per il controllo: "
                      "il logaritmo e il disegno appaiato fanno già il confronto dentro ogni esperimento.",
-                     "If you read two values per well (signal and normaliser, band and loading control), first compute "
+                     "If you read two values per well (signal and internal normaliser, band and loading control), first compute "
                      "the ratio well by well, then the mean. Do not divide by the control: the logarithm and the "
                      "paired design already compare within each experiment."))
     nav = adv.nav

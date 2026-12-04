@@ -1086,8 +1086,8 @@ def _planned_block(idata, ca, cb, nmode):
                 del st.session_state[k]
         p1, p2 = st.columns([3, 1])
         chosen = p1.multiselect(t("Confronti scelti"), list(options), key="tw_plan",
-                                help=t("Ogni voce confronta la seconda condizione con la prima: «Ctrl: A vs Vuoto» "
-                                       "è A meno Vuoto dentro Ctrl."))
+                                help=t("Ogni voce confronta la seconda condizione con la prima: «Controllo: A vs Vuoto» "
+                                       "è A meno Vuoto dentro Controllo."))
         corr = p2.radio(t("Correzione"), sc.PLANNED_CORR, key="tw_plan_corr", format_func=t)
         tab, r_ed = None, None
         hidden = _HIDE["on"]
@@ -1107,7 +1107,7 @@ def _planned_block(idata, ca, cb, nmode):
             except Exception as e:  # noqa: BLE001
                 st.error(t("Analisi non eseguibile: {e}", e=e))
         st.markdown(t("**L'effetto di una condizione cambia tra due livelli dell'altro fattore?**"))
-        st.caption(t("Per esempio: l'aumento dato da gene B (A+B contro A) è diverso con e senza farmaco? "
+        st.caption(t("Per esempio: l'aumento dato dal gene B (A+B contro A) è diverso con e senza farmaco? "
                      "Un confronto significativo e uno no non bastano a dirlo: serve questo test."))
         e1, e2, e3, e4 = st.columns(4)
         b2 = e1.selectbox(t("Effetto di"), b_lev, index=min(1, len(b_lev) - 1), key="tw_ed_b2")

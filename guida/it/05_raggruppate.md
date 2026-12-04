@@ -96,9 +96,9 @@ Il riquadro **⚖️ Normalizzazione (percentuale o fold change rispetto a un li
 
 ### Confronti pianificati
 
-Se **prima dell'esperimento** avevi deciso pochi confronti precisi (per esempio gene A contro il vettore vuoto e A+B contro gene A, in ciascun trattamento), nella scheda **🧮 Analisi** apri **«🎯 Confronti pianificati e differenza tra due effetti»** e scegli solo quelli. Ogni confronto usa il suo test (t appaiato se ogni esperimento contiene le due condizioni) e la correzione di Holm riguarda solo i confronti scelti: la potenza è maggiore che confrontando tutto con tutto.
+Se **prima dell'esperimento** avevi deciso pochi confronti precisi (per esempio il gene A contro il vettore vuoto e A+B contro A, in ciascun trattamento), nella scheda **🧮 Analisi** apri **«🎯 Confronti pianificati e differenza tra due effetti»** e scegli solo quelli. Ogni confronto usa il suo test (t appaiato se ogni esperimento contiene le due condizioni) e la correzione di Holm riguarda solo i confronti scelti: la potenza è maggiore che confrontando tutto con tutto.
 
-Sotto, il test **«L'effetto di una condizione cambia tra due livelli dell'altro fattore?»** risponde a domande come «l'effetto di gene B è diverso con e senza farmaco?». Un confronto significativo e uno no non bastano a dirlo: serve questo test.
+Sotto, il test **«L'effetto di una condizione cambia tra due livelli dell'altro fattore?»** risponde a domande come «l'effetto del gene B è diverso con e senza farmaco?». Un confronto significativo e uno no non bastano a dirlo: serve questo test.
 
 Se lo stesso confronto è significativo in un livello e non nell'altro, StatLab lo segnala con un avviso giallo e dà subito il risultato del test diretto della differenza tra i due effetti. Sotto c'è il **grafico dei rapporti in ogni esperimento**: un simbolo per esperimento (lo stesso in tutti i livelli), la media geometrica con l'intervallo di confidenza e quanti esperimenti stanno sopra 1. Mostra quanto l'effetto è coerente, meglio di un singolo P.
 

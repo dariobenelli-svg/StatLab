@@ -70,7 +70,7 @@ Decide which comparisons you are interested in **before** looking at the results
 
 ### Planned comparisons: when instead of all comparisons
 
-If the hypothesis concerns a few precise comparisons, decided before the experiment (for example gene A against the empty vector and A+B against gene A), there is no need to compare everything with everything. In the 🧩 Grouped section you can choose only those comparisons: the correction for multiple comparisons covers only them and the power is greater. The condition is that the choice really comes before the results; choosing after seeing which comparisons turn out significant inflates false positives.
+If the hypothesis concerns a few precise comparisons, decided before the experiment (for example gene A against the empty vector and A+B against A), there is no need to compare everything with everything. In the 🧩 Grouped section you can choose only those comparisons: the correction for multiple comparisons covers only them and the power is greater. The condition is that the choice really comes before the results; choosing after seeing which comparisons turn out significant inflates false positives.
 
 A frequent mistake: a comparison that is significant at one level (for example without drug) and not significant at the other (with the drug) does **not** show that the effect changes between the two levels. To say so you need the direct test of the difference between the two effects, which StatLab runs in the same panel and points to with a warning when it finds this situation. The details, with the graph of the ratio in each experiment and the forest plot, are in the «Grouped» chapter.
 

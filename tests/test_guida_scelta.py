@@ -197,8 +197,8 @@ def test_dalla_guida_ai_risultati_con_la_tabella_di_esempio():
     at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=120)
     at.session_state["proj_lang"] = "it"
     at.run()
-    answers = [("goal", "compare"), ("factors", "two"), ("unit", "sample"), ("paired", "yes"), ("values", "ratio"),
-               ("replicates", "both"), ("n", "3")]
+    answers = [("goal", "compare"), ("factors", "two"), ("unit", "sample"), ("paired", "yes"), ("plan", "yes"),
+               ("values", "ratio"), ("replicates", "both"), ("n", "3")]
     for key, value in answers:
         at.radio(key=f"wz_{key}").set_value(value)
         at.run()
@@ -243,8 +243,8 @@ def test_dal_terzo_fattore_si_prosegue_con_due():
     at.button(key="wz_follow_b1").click()
     at.run()
     assert at.session_state["wz_factors"] == "two" and at.session_state["wz_goal"] == "compare"
-    for key, value in [("unit", "sample"), ("paired", "yes"), ("values", "ratio"), ("replicates", "both"),
-                       ("n", "3")]:
+    for key, value in [("unit", "sample"), ("paired", "yes"), ("plan", "no"), ("values", "ratio"),
+                       ("replicates", "both"), ("n", "3")]:
         at.radio(key=f"wz_{key}").set_value(value)
         at.run()
     assert not at.exception
@@ -252,3 +252,12 @@ def test_dal_terzo_fattore_si_prosegue_con_due():
     at.button(key="wz_apply_b1").click()
     at.run()
     assert at.session_state["nav"] == "🧩 Raggruppate"
+
+
+def test_confronti_pianificati_nella_guida():
+    a = dict(goal="compare", factors="two", unit="sample", paired="yes", plan="yes", values="ratio",
+             replicates="both", n="3")
+    adv = guided.advise(a)
+    assert any("Confronti pianificati" in s for s in adv.steps)
+    assert any("decisi in anticipo" in w for w in adv.why)
+    assert "prima di vedere i dati" in [q for q in guided.QUESTIONS if q.key == "plan"][0].help[0]

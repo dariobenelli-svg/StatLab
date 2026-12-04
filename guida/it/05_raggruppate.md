@@ -93,3 +93,15 @@ Il riquadro **⚖️ Normalizzazione (percentuale o fold change rispetto a un li
 - **Ignorare le misure ripetute.** Se gli stessi animali o gli stessi esperimenti compaiono in più celle, il disegno indipendente non è corretto.
 - **Repliche non allineate nel formato Prism.** Con le misure ripetute, la colonna 1 di ogni gruppo deve corrispondere allo stesso soggetto o esperimento.
 - **Leggere solo gli effetti principali quando c'è interazione.** Guarda i confronti livello per livello.
+
+### Confronti pianificati
+
+Se **prima dell'esperimento** avevi deciso pochi confronti precisi (per esempio gene A contro il vettore vuoto e A+B contro gene A, in ciascun trattamento), nella scheda **🧮 Analisi** apri **«🎯 Confronti pianificati e differenza tra due effetti»** e scegli solo quelli. Ogni confronto usa il suo test (t appaiato se ogni esperimento contiene le due condizioni) e la correzione di Holm riguarda solo i confronti scelti: la potenza è maggiore che confrontando tutto con tutto.
+
+Sotto, il test **«L'effetto di una condizione cambia tra due livelli dell'altro fattore?»** risponde a domande come «l'effetto di gene B è diverso con e senza farmaco?». Un confronto significativo e uno no non bastano a dirlo: serve questo test.
+
+Se lo stesso confronto è significativo in un livello e non nell'altro, StatLab lo segnala con un avviso giallo e dà subito il risultato del test diretto della differenza tra i due effetti. Sotto c'è il **grafico dei rapporti in ogni esperimento**: un simbolo per esperimento (lo stesso in tutti i livelli), la media geometrica con l'intervallo di confidenza e quanti esperimenti stanno sopra 1. Mostra quanto l'effetto è coerente, meglio di un singolo P.
+
+Infine il **grafico a foresta** riassume i confronti scelti: una riga per confronto, con la differenza (o il rapporto, se i dati sono in logaritmo) e il suo intervallo di confidenza, e la linea verticale di nessun effetto (0, oppure 1 per i rapporti). Le righe significative sono colorate. Puoi scegliere gli intervalli **corretti come i P** (con Bonferroni l'intervallo usa α/m; con Holm usa la soglia che Holm applica a quel confronto, quindi un intervallo che non tocca la linea corrisponde a un P corretto sotto 0.05) oppure quelli **al 95% per ciascun confronto**, più stretti ma da leggere senza correzione. Una nota: gli intervalli costruiti sulle soglie di Holm sono coerenti con i P corretti, ma non sono intervalli simultanei in senso stretto; se ti servono intervalli simultanei usa Bonferroni. Puoi aggiungere in fondo la riga della **differenza tra i due effetti**, in grigio se non è significativa: è il modo più diretto per vedere se due effetti che sembrano diversi lo sono davvero.
+
+La regola che rende validi i confronti pianificati: si scelgono **prima di vedere i risultati**, in base all'ipotesi, e conviene annotarli nel quaderno di laboratorio. Scegliere i confronti dopo aver visto quali vengono significativi gonfia i falsi positivi: in quel caso usa i confronti multipli dell'ANOVA.

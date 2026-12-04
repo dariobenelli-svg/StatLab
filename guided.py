@@ -99,6 +99,16 @@ QUESTIONS = [
        [("control", ("Ogni condizione contro il controllo", "Each condition against the control")),
         ("all", ("Tutte le condizioni tra loro", "All conditions with each other"))],
        lambda a: a.get("goal") == "compare" and a.get("factors") == "one" and a.get("levels") == "many"),
+    _q("plan", ("Avevi deciso prima dell'esperimento pochi confronti precisi?",
+                "Had you decided a few specific comparisons before the experiment?"),
+       ("Per esempio: gene A contro il vettore vuoto e A+B contro gene A, in ciascun trattamento. Scegliere "
+        "solo quei confronti dà più potenza che confrontare tutto con tutto, ma vanno decisi prima di vedere i dati.",
+        "For example: gene A against the empty vector and A+B against gene A, in each treatment. Choosing "
+        "only those comparisons gives more power than comparing everything with everything, but they must be "
+        "decided before seeing the data."),
+       [("yes", ("Sì, pochi confronti precisi", "Yes, a few specific comparisons")),
+        ("no", ("No, voglio vedere tutti i confronti", "No, I want to see all comparisons"))],
+       lambda a: a.get("goal") == "compare" and a.get("factors") == "two" and a.get("unit") == "sample"),
     _q("values", ("Che tipo di valori sono?", "What kind of values are they?"),
        ("Rapporti, fold change, concentrazioni, densitometrie e luminescenza sono sempre positivi e di solito "
         "asimmetrici: crescono per moltiplicazione, non per somma.",
@@ -331,8 +341,31 @@ def _advice_compare(a: dict) -> Advice:
                                "entità degli effetti, con i loro intervalli di confidenza.",
                                "Then compare the results of the analyses side by side: presence, direction and size "
                                "of the effects, with their confidence intervals."))
-        adv.steps.append(L("Scegli i confronti multipli nella scheda Analisi in base alla tua domanda.",
-                           "Choose the multiple comparisons in the Analysis tab according to your question."))
+        if a.get("plan") == "yes":
+            adv.why.append(L("Hai pochi confronti decisi in anticipo: ciascuno si fa con il suo test (t appaiato "
+                             "se ogni esperimento contiene le due condizioni) e la correzione di Holm riguarda solo "
+                             "quelli, con più potenza che confrontando tutto con tutto.",
+                             "You have a few comparisons decided in advance: each one uses its own test (paired t "
+                             "if each experiment contains both conditions) and Holm's correction covers only "
+                             "those, with more power than comparing everything with everything."))
+            adv.steps.append(L("Nella scheda Analisi apri «🎯 Confronti pianificati e differenza tra due effetti» e "
+                               "scegli solo i confronti decisi prima, con la correzione di Holm.",
+                               "In the Analysis tab open «🎯 Planned comparisons and difference between two "
+                               "effects» and choose only the comparisons decided beforehand, with Holm's "
+                               "correction."))
+            adv.steps.append(L("Per sapere se un effetto cambia tra i livelli dell'altro fattore (per esempio se "
+                               "l'effetto di gene B è diverso con e senza farmaco) usa il test subito sotto: un "
+                               "confronto significativo e uno no non bastano a dirlo.",
+                               "To know whether an effect changes between the levels of the other factor (for "
+                               "example whether the effect of gene B differs with and without drug) use the "
+                               "test just below: one significant comparison and one non-significant are not "
+                               "enough to say so."))
+            adv.alternatives.append((L("Tutti i confronti con l'ANOVA", "All comparisons with the ANOVA"),
+                                     L("se non avevi confronti decisi in anticipo: più prudente, meno potente",
+                                       "if you had no comparisons decided in advance: more cautious, less powerful")))
+        else:
+            adv.steps.append(L("Scegli i confronti multipli nella scheda Analisi in base alla tua domanda.",
+                               "Choose the multiple comparisons in the Analysis tab according to your question."))
         _common_cautions(a, adv)
         return adv
     # un fattore

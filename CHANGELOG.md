@@ -27,6 +27,20 @@ follow [Semantic Versioning](https://semver.org/).
   be decimals or thousands are reported when the rest of the column makes thousands plausible.
   New tests in `tests/test_dati_inseriti.py`.
 
+- Grouped: planned comparisons chosen by the user (paired t when each experiment contains both conditions,
+  Welch t otherwise; Holm or Bonferroni correction over the chosen comparisons only; ratios on log data; a
+  rank-based check) and a test of whether the effect of one condition differs between two levels of the other
+  factor. The guided choice asks whether the comparisons were decided before the experiment. New tests in
+  `tests/test_confronti_pianificati.py`.
+- Grouped: a warning when the same comparison is significant at one level of the other factor and not at
+  another, with the direct test of the difference between the two effects; a graph of the ratio between two
+  conditions in each experiment (one symbol per experiment, geometric mean with 95% CI, count above 1).
+- Grouped: a forest plot of the planned comparisons (one row per comparison, the difference or the ratio with
+  its confidence interval, the line of no effect, significant rows in colour), with intervals corrected like
+  the P values (Bonferroni α/m; with Holm, the threshold Holm applies to each comparison) or 95% per
+  comparison, and an optional row for the difference between the two effects. The planned comparisons table
+  now also reports the corrected intervals.
+
 ### Changed
 
 - The data table always keeps cells as text and converts them in one place: before, pasting "12,5" into a

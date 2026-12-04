@@ -93,3 +93,15 @@ The **⚖️ Normalization (percent or fold change relative to a reference level
 - **Ignoring repeated measures.** If the same animals or the same experiments appear in several cells, the independent design is not correct.
 - **Misaligned replicates in the Prism format.** With repeated measures, column 1 of each group must correspond to the same subject or experiment.
 - **Reading only the main effects when there is an interaction.** Look at the level-by-level comparisons.
+
+### Planned comparisons
+
+If **before the experiment** you had decided a few specific comparisons (for example gene A against the empty vector and A+B against gene A, in each treatment), in the **🧮 Analysis** tab open **«🎯 Planned comparisons and difference between two effects»** and choose only those. Each comparison uses its own test (paired t if each experiment contains both conditions) and Holm's correction covers only the chosen comparisons: power is higher than comparing everything with everything.
+
+Below, the test **«Does the effect of a condition change between two levels of the other factor?»** answers questions such as «is the effect of gene B different with and without drug?». One significant comparison and one non-significant are not enough to say so: this test is needed.
+
+If the same comparison is significant at one level and not at the other, StatLab says so in a yellow warning and gives at once the direct test of the difference between the two effects. Below is the **graph of the ratio in each experiment**: one symbol per experiment (the same at every level), the geometric mean with its confidence interval and how many experiments lie above 1. It shows how consistent the effect is, better than a single P value.
+
+Finally the **forest plot** summarises the chosen comparisons: one row per comparison, with the difference (or the ratio, if the data are logarithms) and its confidence interval, and the vertical line of no effect (0, or 1 for ratios). Significant rows are coloured. You can choose intervals **corrected like the P values** (with Bonferroni the interval uses α/m; with Holm it uses the threshold Holm applies to that comparison, so an interval that does not touch the line corresponds to a corrected P below 0.05) or **95% per comparison**, narrower but to be read without correction. A note: intervals built on Holm's thresholds agree with the corrected P values, but they are not simultaneous intervals in the strict sense; if you need simultaneous intervals, use Bonferroni. You can add at the bottom the row of the **difference between the two effects**, grey when not significant: it is the most direct way to see whether two effects that look different really are.
+
+The rule that makes planned comparisons valid: they are chosen **before seeing the results**, from the hypothesis, and it is best to write them in the lab notebook. Choosing the comparisons after seeing which ones come out significant inflates false positives: in that case use the ANOVA's multiple comparisons.

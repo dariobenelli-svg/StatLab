@@ -758,3 +758,113 @@ def compose(panels, width_cm=17.4, ncols=2, row_h_cm=7.0, fs=8, letters="A, B, C
 
 
 set_font(DEFAULT_FONT)
+
+
+MARKERS = ["o", "s", "^", "v", "D", "<", ">", "p", "h", "*", "X", "P"]
+
+
+@_recipe
+def ratio_plot(ratios: dict, ylabel="", title="", color="#D55E00", size_cm=(9, 9), fs=12, point_size=40,
+               ax=None):
+    """Un punto per soggetto o esperimento con il rapporto tra due condizioni, per ogni livello dell'altro
+    fattore; media geometrica con intervallo di confidenza al 95%, linea a 1 e quanti punti stanno sopra 1.
+    Lo stesso soggetto ha lo stesso simbolo in tutti i livelli."""
+    from scipy import stats as _st
+    fig, ax, own = _canvas(size_cm, ax)
+    subjects = list(dict.fromkeys(s for r in ratios.values() for s in r.index))
+    mk = {s: MARKERS[i % len(MARKERS)] for i, s in enumerate(subjects)}
+    ax.set_yscale("log")
+    ax.axhline(1, color="#555555", lw=1, ls="--", zorder=1)
+    allv = np.concatenate([r.to_numpy(float) for r in ratios.values()]) if ratios else np.array([1.0])
+    top = float(np.nanmax(allv))
+    for i, (lev, r) in enumerate(ratios.items()):
+        v = r.to_numpy(float)
+        xs = i - 0.12 + _jitter(len(v), 0.16, seed=i)
+        for x, y, s in zip(xs, v, r.index):
+            ax.scatter(x, y, s=point_size, marker=mk[s], facecolor="white", edgecolor="black", linewidth=0.9,
+                       zorder=3)
+        lv = np.log(v)
+        gm = float(np.exp(lv.mean()))
+        if len(v) >= 2:
+            h = float(_st.t.ppf(0.975, len(v) - 1) * lv.std(ddof=1) / np.sqrt(len(v)))
+            lo, hi = float(np.exp(lv.mean() - h)), float(np.exp(lv.mean() + h))
+            ax.errorbar(i + 0.22, gm, yerr=[[gm - lo], [hi - gm]], fmt="none", ecolor=color, elinewidth=1.8,
+                        capsize=5, zorder=4)
+        ax.hlines(gm, i + 0.12, i + 0.32, color=color, lw=2.2, zorder=5)
+        up = int((v > 1).sum())
+        ax.text(i, top * 1.35, f"{gm:.3g}×\n{up}/{len(v)} > 1", ha="center", va="bottom", fontsize=fs * 0.8)
+    ax.set_xticks(range(len(ratios)))
+    ax.set_xticklabels(list(ratios), fontsize=fs)
+    ax.set_xlim(-0.6, len(ratios) - 0.4)
+    lo_all = float(np.nanmin(allv))
+    ax.set_ylim(min(lo_all, 1) / 1.5, max(top, 1) * 2.6)
+    from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+    y0, y1 = ax.get_ylim()
+    cand = [0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]
+    ticks = [c for c in cand if y0 <= c <= y1]
+    if len(ticks) > 7:
+        ticks = ticks[::2] if 1 in ticks[::2] else ticks[1::2]
+    ax.yaxis.set_major_locator(FixedLocator(ticks))
+    ax.yaxis.set_minor_locator(NullLocator())
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda y, _: f"{y:g}"))
+    ax.set_ylabel(ylabel, fontsize=fs + 1)
+    if title:
+        ax.set_title(title, fontsize=fs + 2, fontweight="bold")
+    _style(ax, fs)
+    if own:
+        fig.tight_layout()
+    return fig
+
+
+@_recipe
+def forest_plot(rows, log=True, xlabel="", title="", sig_color="#D55E00", ns_color="#888888", size_cm=(16, 9),
+                fs=11, show_values=True, ax=None):
+    """Un effetto per riga, con il suo intervallo di confidenza. rows: [{"label", "est", "lo", "hi", "p",
+    "sep"}]: «sep» traccia una linea sopra la riga (per separare, per esempio, la differenza tra due effetti).
+    In scala logaritmica la linea di riferimento è 1 (nessun effetto), altrimenti 0."""
+    fig, ax, own = _canvas(size_cm, ax)
+    ref = 1.0 if log else 0.0
+    n = len(rows)
+    ys = list(range(n))[::-1]
+    for y, r in zip(ys, rows):
+        sig = r.get("p") is not None and r["p"] < 0.05
+        col = sig_color if sig else ns_color
+        ax.plot([r["lo"], r["hi"]], [y, y], color=col, lw=2.2, solid_capstyle="butt", zorder=3)
+        ax.plot(r["est"], y, "o", color=col, ms=7, zorder=4)
+        if r.get("sep"):
+            ax.axhline(y + 0.5, color="#CCCCCC", lw=0.8, zorder=1)
+    ax.axvline(ref, color="#555555", ls="--", lw=1, zorder=2)
+    ax.set_yticks(ys)
+    ax.set_yticklabels([r["label"] for r in rows], fontsize=fs)
+    ax.set_ylim(-0.7, n - 0.3)
+    lo = min(min(r["lo"] for r in rows), ref)
+    hi = max(max(r["hi"] for r in rows), ref)
+    if log:
+        ax.set_xscale("log")
+        lo, hi = lo / 1.4, hi * 1.4
+        from matplotlib.ticker import FixedLocator, FuncFormatter, NullLocator
+        cand = [0.001, 0.003, 0.01, 0.03, 0.1, 0.25, 0.5, 1, 2, 4, 10, 30, 100, 300, 1000, 3000, 10000]
+        ticks = [c for c in cand if lo <= c <= hi]
+        ax.xaxis.set_major_locator(FixedLocator(ticks))
+        ax.xaxis.set_minor_locator(NullLocator())
+        ax.xaxis.set_major_formatter(FuncFormatter(lambda v, _: f"{v:g}"))
+    else:
+        pad = 0.08 * (hi - lo or 1)
+        lo, hi = lo - pad, hi + pad
+    ax.set_xlim(lo, hi)
+    if show_values:
+        for y, r in zip(ys, rows):
+            p = r.get("p")
+            est = f"{r['est']:.3g}×" if log else f"{r['est']:.3g}"
+            pt = "" if p is None else ("   P < 0.001" if p < 0.001 else f"   P = {p:.3f}")
+            ax.annotate(est + pt, xy=(1.01, y), xycoords=("axes fraction", "data"), va="center", ha="left",
+                        fontsize=fs * 0.85)
+    ax.set_xlabel(xlabel, fontsize=fs + 1)
+    if title:
+        ax.set_title(title, fontsize=fs + 2, fontweight="bold", loc="left")
+    _style(ax, fs)
+    ax.spines["left"].set_visible(False)
+    ax.tick_params(axis="y", length=0)
+    if own:
+        fig.tight_layout()
+    return fig

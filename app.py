@@ -883,6 +883,154 @@ TW_FORMATS = ["Stile Prism: una riga per livello del primo fattore, colonne = gr
               "Formato lungo: una riga per ogni misura, con le colonne dei fattori"]
 
 
+def _discordance_warnings(rows, idata, log_base):
+    """Avvisa quando la stessa coppia di condizioni è significativa in un livello dell'altro fattore e non in un
+    altro, e dà subito il test diretto della differenza tra i due effetti."""
+    for axis, (x1, x2), items in sc.discordant_pairs(rows):
+        sig = [lev for lev, p in items if p < sc.ALPHA]
+        ns = [lev for lev, p in items if p >= sc.ALPHA]
+        data = idata if axis == "A" else idata.rename(columns={"A": "B", "B": "A"})
+        try:
+            r = sc.effect_difference(data, x1, x2, ns[0], sig[0], log_base)
+            est = (t("rapporto tra gli effetti {v}×", v=sc.fmt(r["Rapporto tra gli effetti"])) if log_base
+                   else t("differenza tra gli effetti {v}", v=sc.fmt(r["Differenza tra gli effetti"])))
+            test = t("il test diretto dà {est}, {p}", est=est, p=sc.p_phrase(r["P"]))
+        except Exception:  # noqa: BLE001
+            test = t("usa il test della differenza tra due effetti qui sotto")
+        st.warning(t("{x2} contro {x1} è significativo in {sig} ma non in {ns}. Questo da solo non dimostra che "
+                     "l'effetto sia diverso tra {ns} e {sig}: {test}.", x1=x1, x2=x2, sig=", ".join(sig),
+                     ns=", ".join(ns), test=test))
+
+
+def _planned_block(idata, ca, cb, nmode):
+    """Confronti scelti prima di vedere i dati e differenza tra due effetti (sezione Raggruppate)."""
+    log_base = {"log10 dei valori": 10, "log2 fold change rispetto al controllo": 2}.get(nmode)
+    a_lev = list(dict.fromkeys(idata.A))
+    b_lev = list(dict.fromkeys(idata.B))
+    with st.expander(t("🎯 Confronti pianificati e differenza tra due effetti"),
+                     expanded=bool(st.session_state.get("tw_plan"))):
+        st.caption(t("Se prima dell'esperimento avevi deciso pochi confronti precisi, scegli solo quelli: ognuno ha il "
+                     "suo test e la correzione riguarda solo i confronti scelti, quindi la potenza è maggiore che "
+                     "confrontando tutto con tutto. Vanno scelti prima di guardare i risultati, e il metodo va "
+                     "dichiarato così nel lavoro."))
+        options = {}
+        for a in a_lev:
+            for i, b1 in enumerate(b_lev):
+                for b2 in b_lev[i + 1:]:
+                    options[f"{a}: {b2} vs {b1}"] = ((a, b1), (a, b2))
+        for b in b_lev:
+            for i, a1 in enumerate(a_lev):
+                for a2 in a_lev[i + 1:]:
+                    options[f"{b}: {a2} vs {a1}"] = ((a1, b), (a2, b))
+        if "tw_plan" in st.session_state:          # confronti rimasti da un'altra tabella
+            st.session_state["tw_plan"] = [c for c in st.session_state["tw_plan"] if c in options]
+        for k, lev in (("tw_ed_b2", b_lev), ("tw_ed_b1", b_lev), ("tw_ed_a2", a_lev), ("tw_ed_a1", a_lev)):
+            if k in st.session_state and st.session_state[k] not in lev:
+                del st.session_state[k]
+        p1, p2 = st.columns([3, 1])
+        chosen = p1.multiselect(t("Confronti scelti"), list(options), key="tw_plan",
+                                help=t("Ogni voce confronta la seconda condizione con la prima: «Ctrl: A vs Vuoto» "
+                                       "è A meno Vuoto dentro Ctrl."))
+        corr = p2.radio(t("Correzione"), sc.PLANNED_CORR, key="tw_plan_corr", format_func=t)
+        tab, r_ed = None, None
+        if chosen:
+            try:
+                tab = sc.planned_comparisons(idata, [options[c] for c in chosen], corr, log_base)
+                st.dataframe(tdf(tab.round(4)), hide_index=True)
+                _discordance_warnings([(*options[c], p) for c, p in zip(chosen, tab["P corretto"])], idata, log_base)
+                if log_base:
+                    st.caption(t("Sui dati in logaritmo la differenza corrisponde a un rapporto: per esempio 1,5 "
+                                 "vuol dire che la seconda condizione è 1,5 volte la prima."))
+                st.caption(t("«Stessa direzione» conta i soggetti o esperimenti in cui la differenza va nello stesso "
+                             "verso della media. «P di controllo (ranghi)» è il test di Wilcoxon (dati appaiati) o "
+                             "di Mann-Whitney (gruppi indipendenti), da usare come verifica, non corretto."))
+            except Exception as e:  # noqa: BLE001
+                st.error(t("Analisi non eseguibile: {e}", e=e))
+        st.markdown(t("**L'effetto di una condizione cambia tra due livelli dell'altro fattore?**"))
+        st.caption(t("Per esempio: l'aumento dato da gene B (A+B contro A) è diverso con e senza farmaco? "
+                     "Un confronto significativo e uno no non bastano a dirlo: serve questo test."))
+        e1, e2, e3, e4 = st.columns(4)
+        b2 = e1.selectbox(t("Effetto di"), b_lev, index=min(1, len(b_lev) - 1), key="tw_ed_b2")
+        b1 = e2.selectbox(t("rispetto a"), b_lev, index=0, key="tw_ed_b1")
+        a2 = e3.selectbox(t("in"), a_lev, index=min(1, len(a_lev) - 1), key="tw_ed_a2")
+        a1 = e4.selectbox(t("rispetto a"), a_lev, index=0, key="tw_ed_a1")
+        if b1 == b2 or a1 == a2:
+            st.info(t("Scegli due condizioni diverse e due livelli diversi."))
+        else:
+            try:
+                r = sc.effect_difference(idata, b1, b2, a1, a2, log_base)
+                r_ed = r
+                st.dataframe(tdf(pd.DataFrame([r]).round(4)), hide_index=True)
+                st.markdown(sc.p_phrase(r["P"]) + " " + sc.stars(r["P"]))
+                st.caption(t("Il test confronta l'effetto di {b2} rispetto a {b1} in {a2} con lo stesso effetto in "
+                             "{a1}. Un P alto non dimostra che gli effetti siano uguali: dice che con questi dati non "
+                             "si vede una differenza.", b1=b1, b2=b2, a1=a1, a2=a2))
+            except Exception as e:  # noqa: BLE001
+                st.error(t("Analisi non eseguibile: {e}", e=e))
+        if "S" in idata.columns and b1 != b2:
+            st.markdown(t("**Rapporto {b2} / {b1} in ogni esperimento**", b1=b1, b2=b2))
+            st.caption(t("Ogni simbolo è un soggetto o esperimento, con lo stesso simbolo in tutti i livelli; la barra "
+                         "colorata è la media geometrica con l'intervallo di confidenza al 95%. Sopra 1 la seconda "
+                         "condizione è maggiore. Mostra quanto l'effetto è coerente tra esperimenti."))
+            try:
+                ratios = sc.ratios_by_subject(idata, b1, b2, log_base)
+                r1, r2 = st.columns([1, 1.4])
+                ylab = r1.text_input(t("Titolo asse Y"), f"{b2} / {b1}", key="tw_rp_ylab")
+                rtitle = r1.text_input(t("Titolo del grafico"), "", key="tw_rp_title")
+                size, fs = (9, 9), 12
+                with r2:
+                    fig = pl.ratio_plot(ratios, ylab, rtitle, size_cm=size, fs=fs)
+                    st.pyplot(fig, width="content")
+                    figure_downloads(fig, "rapporti")
+            except Exception as e:  # noqa: BLE001
+                st.error(t("Grafico non disponibile: {e}", e=e))
+        if tab is not None and not tab.empty:
+            _forest_block(tab, r_ed, (b1, b2, a1, a2), log_base, corr)
+
+
+def _forest_block(tab, r_ed, ed_levels, log_base, corr):
+    """Grafico a foresta dei confronti pianificati (e, a scelta, della differenza tra due effetti)."""
+    st.markdown(t("**Grafico a foresta**"))
+    st.caption(t("Un effetto per riga con il suo intervallo di confidenza; la linea tratteggiata indica nessun "
+                 "effetto. In arancione gli effetti significativi dopo la correzione. Mostra insieme quanto è "
+                 "grande ogni effetto e quanto è certo."))
+    f1, f2 = st.columns([1, 1.6])
+    ci = f1.radio(t("Intervalli di confidenza"), ["Corretti come i P", "Al 95% per ciascun confronto"],
+                  key="tw_fp_ci", format_func=t,
+                  help=t("Gli intervalli corretti usano la stessa correzione dei P (con Holm, la soglia che Holm "
+                         "applica a ciascun confronto): un intervallo che non tocca la linea di nessun effetto "
+                         "corrisponde a un confronto significativo dopo la correzione. Quelli al 95% sono più stretti "
+                         "ma vanno letti senza correzione."))
+    with_ed = r_ed is not None and f1.checkbox(t("Aggiungi la differenza tra i due effetti"), value=True,
+                                               key="tw_fp_ed")
+    xlab = f1.text_input(t("Titolo asse X"), t("Rapporto (IC)") if log_base else t("Differenza (IC)"),
+                         key="tw_fp_xlab")
+    ftitle = f1.text_input(t("Titolo del grafico"), "", key="tw_fp_title")
+    corrected = ci == "Corretti come i P" and corr != "Nessuna"
+    pre = "Rapporto " if log_base else ""
+    lo_c, hi_c = (f"{pre}IC corretto (basso)", f"{pre}IC corretto (alto)") if corrected else \
+        (f"{pre}IC 95% (basso)", f"{pre}IC 95% (alto)")
+    est_c = "Rapporto" if log_base else "Differenza"
+    rows = [{"label": tx(str(row.Confronto)), "est": float(row[est_c]), "lo": float(row[lo_c]),
+             "hi": float(row[hi_c]), "p": float(row["P corretto"])} for _, row in tab.iterrows()]
+    if with_ed:
+        b1, b2, a1, a2 = ed_levels
+        k = "Rapporto tra gli effetti" if log_base else "Differenza tra gli effetti"
+        kl, kh = ("Rapporto IC 95% (basso)", "Rapporto IC 95% (alto)") if log_base else \
+            ("IC 95% (basso)", "IC 95% (alto)")
+        rows.append({"label": t("Effetto di {b2} vs {b1}: {a2} vs {a1}", b1=b1, b2=b2, a1=a1, a2=a2),
+                     "est": float(r_ed[k]), "lo": float(r_ed[kl]), "hi": float(r_ed[kh]), "p": float(r_ed["P"]),
+                     "sep": True})
+    with f2:
+        try:
+            fig = pl.forest_plot(rows, log=bool(log_base), xlabel=xlab, title=ftitle,
+                                 size_cm=(16, 2.2 + 1.3 * len(rows)))
+            st.pyplot(fig, width="content")
+            figure_downloads(fig, "foresta")
+        except Exception as e:  # noqa: BLE001
+            st.error(t("Grafico non disponibile: {e}", e=e))
+
+
 def section_twoway():
     t_dati, t_an, t_gr = st.tabs([t("📋 Dati"), t("🧮 Analisi"), t("📈 Grafico")])
     with t_dati:
@@ -1030,6 +1178,10 @@ def section_twoway():
             if rm:
                 idata["S"] = base_df[cs].astype(str).to_numpy()
             show_result(result, "due_vie", extra, interp=_interp(ip.twoway, result, nmode, ca, cb, idata))
+            if result.comparisons:
+                _discordance_warnings([(c1, c2, p) for c1, c2, p in result.comparisons], idata,
+                                      {"log10 dei valori": 10, "log2 fold change rispetto al controllo": 2}.get(nmode))
+            _planned_block(idata, ca, cb, nmode)
         except Exception as e:  # noqa: BLE001
             st.error(t("Analisi non eseguibile: {e}", e=e))
             if d is None:

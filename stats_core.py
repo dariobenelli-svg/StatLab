@@ -1995,3 +1995,196 @@ def nested_analysis(df, col_c, col_r, col_y, summary="Media", paired=False):
     res.paired = paired
     res.vc = vc
     return res, d
+
+
+# =============================================================== confronti pianificati (due fattori)
+#
+# Pochi confronti scelti prima di vedere i dati: ciascuno con il suo test (t appaiato quando le due celle
+# hanno gli stessi soggetti, altrimenti t di Welch), poi la correzione per il numero di confronti scelti.
+# Sui dati in log il risultato si legge anche come rapporto.
+
+PLANNED_CORR = ["Holm", "Bonferroni", "Nessuna"]
+
+
+def _holm(p):
+    p = np.asarray(p, float)
+    order, m, out, run = np.argsort(p), len(p), np.empty(len(p)), 0.0
+    for k, i in enumerate(order):
+        run = max(run, (m - k) * p[i])
+        out[i] = min(1.0, run)
+    return out
+
+
+def _cell(d, a, b):
+    sel = d[(d.A.astype(str) == str(a)) & (d.B.astype(str) == str(b))]
+    return sel.dropna(subset=["Y"])
+
+
+def _pair_values(d, c1, c2):
+    """(x1, x2, appaiato): valori delle due celle, allineati per soggetto se le celle hanno gli stessi soggetti."""
+    x1, x2 = _cell(d, *c1), _cell(d, *c2)
+    if "S" in d.columns:
+        s1, s2 = x1.groupby(x1.S.astype(str)).Y.mean(), x2.groupby(x2.S.astype(str)).Y.mean()
+        common = s1.index.intersection(s2.index)
+        if len(common) >= 2 and len(common) >= 0.8 * max(len(s1), len(s2)):
+            return s1[common].to_numpy(float), s2[common].to_numpy(float), True
+    return x1.Y.to_numpy(float), x2.Y.to_numpy(float), False
+
+
+def planned_comparisons(d: pd.DataFrame, pairs, correction="Holm", log_base=None) -> pd.DataFrame:
+    """d: colonne A, B, Y (e S per i soggetti). pairs: [((a1, b1), (a2, b2)), …]; ogni riga confronta la
+    seconda cella con la prima (differenza = seconda − prima)."""
+    rows = []
+    for c1, c2 in pairs:
+        x1, x2, paired = _pair_values(d, c1, c2)
+        if paired:
+            diff = x2 - x1
+            n = len(diff)
+            if n < 2:
+                raise ValueError(tr("Servono almeno due valori appaiati per {c}.", c=f"{c2} vs {c1}"))
+            res = stats.ttest_rel(x2, x1)
+            m, se, df_ = float(diff.mean()), float(diff.std(ddof=1) / math.sqrt(n)), n - 1
+            same = f"{int((diff > 0).sum()) if m >= 0 else int((diff < 0).sum())}/{n}"
+            try:
+                pw = float(stats.wilcoxon(diff).pvalue) if n >= 2 and np.any(diff != 0) else np.nan
+            except ValueError:
+                pw = np.nan
+            test = tr("t appaiato")
+        else:
+            if len(x1) < 2 or len(x2) < 2:
+                raise ValueError(tr("Servono almeno due valori per cella in {c}.", c=f"{c2} vs {c1}"))
+            res = stats.ttest_ind(x2, x1, equal_var=False)
+            v1, v2 = x1.var(ddof=1) / len(x1), x2.var(ddof=1) / len(x2)
+            m, se = float(x2.mean() - x1.mean()), float(math.sqrt(v1 + v2))
+            df_ = float((v1 + v2) ** 2 / (v1 ** 2 / (len(x1) - 1) + v2 ** 2 / (len(x2) - 1)))
+            n, same, test = f"{len(x1)} + {len(x2)}", "", tr("t di Welch")
+            pw = float(stats.mannwhitneyu(x2, x1).pvalue)
+        q = stats.t.ppf(1 - ALPHA / 2, df_)
+        rows.append({"Confronto": f"{c2[0]}: {c2[1]} vs {c1[1]}" if str(c1[0]) == str(c2[0])
+                     else (f"{c2[1]}: {c2[0]} vs {c1[0]}" if str(c1[1]) == str(c2[1])
+                           else f"{c2[0]} {c2[1]} vs {c1[0]} {c1[1]}"),
+                     "Test": test, "n": n, "Differenza": m, "IC 95% (basso)": m - q * se,
+                     "IC 95% (alto)": m + q * se, "t": float(res.statistic), "DF": df_, "P": float(res.pvalue),
+                     "Stessa direzione": same, "P di controllo (ranghi)": pw,
+                     "_se": se, "_df": df_})
+    out = pd.DataFrame(rows)
+    if out.empty:
+        return out
+    m_ = len(out)
+    if correction == "Holm":
+        out["P corretto"] = _holm(out.P)
+        rank = out.P.rank(method="first").to_numpy() - 1          # 0 = il P più piccolo
+        alphas = ALPHA / (m_ - rank)
+    elif correction == "Bonferroni":
+        out["P corretto"] = np.minimum(1.0, out.P * m_)
+        alphas = np.full(m_, ALPHA / m_)
+    else:
+        out["P corretto"] = out.P
+        alphas = np.full(m_, ALPHA)
+    # intervalli coerenti con la correzione dei P: Bonferroni α/m; Holm α/(m − posizione nell'ordine dei P),
+    # che per ogni confronto è la soglia usata dalla procedura di Holm
+    qs = stats.t.ppf(1 - alphas / 2, out["_df"].to_numpy(float))
+    out["IC corretto (basso)"] = out["Differenza"] - qs * out["_se"]
+    out["IC corretto (alto)"] = out["Differenza"] + qs * out["_se"]
+    out = out.drop(columns=["_se", "_df"])
+    out["Significatività"] = [stars(p) for p in out["P corretto"]]
+    if log_base:
+        out.insert(4, "Rapporto", log_base ** out["Differenza"])
+        out.insert(5, "Rapporto IC 95% (basso)", log_base ** out["IC 95% (basso)"])
+        out.insert(6, "Rapporto IC 95% (alto)", log_base ** out["IC 95% (alto)"])
+        out["Rapporto IC corretto (basso)"] = log_base ** out["IC corretto (basso)"]
+        out["Rapporto IC corretto (alto)"] = log_base ** out["IC corretto (alto)"]
+    return out
+
+
+def effect_difference(d: pd.DataFrame, b1, b2, a1, a2, log_base=None) -> dict:
+    """L'effetto di b2 rispetto a b1 è diverso tra a1 e a2? (Interazione ristretta a quattro celle.)
+    Con gli stessi soggetti in tutte le celle: t a un campione sulle differenze tra gli effetti di ciascun
+    soggetto; con soggetti diversi tra a1 e a2: t di Welch sugli effetti; senza soggetti: contrasto tra le
+    medie delle quattro celle con l'errore di Welch-Satterthwaite."""
+    def effects(a):
+        if "S" not in d.columns:
+            return None
+        e1, e2 = _cell(d, a, b1), _cell(d, a, b2)
+        s1, s2 = e1.groupby(e1.S.astype(str)).Y.mean(), e2.groupby(e2.S.astype(str)).Y.mean()
+        common = s1.index.intersection(s2.index)
+        return (s2[common] - s1[common]) if len(common) >= 2 else None
+    ea1, ea2 = effects(a1), effects(a2)
+    if ea1 is not None and ea2 is not None:
+        common = ea1.index.intersection(ea2.index)
+        if len(common) >= 2 and len(common) >= 0.8 * max(len(ea1), len(ea2)):
+            dd = (ea2[common] - ea1[common]).to_numpy(float)
+            res = stats.ttest_1samp(dd, 0.0)
+            n, m, se, df_ = len(dd), float(dd.mean()), float(dd.std(ddof=1) / math.sqrt(len(dd))), len(dd) - 1
+            test = tr("t a un campione sulle differenze tra gli effetti di ciascun soggetto")
+        else:
+            x1, x2 = ea1.to_numpy(float), ea2.to_numpy(float)
+            res = stats.ttest_ind(x2, x1, equal_var=False)
+            v1, v2 = x1.var(ddof=1) / len(x1), x2.var(ddof=1) / len(x2)
+            n, m, se = len(x1) + len(x2), float(x2.mean() - x1.mean()), float(math.sqrt(v1 + v2))
+            df_ = float((v1 + v2) ** 2 / (v1 ** 2 / (len(x1) - 1) + v2 ** 2 / (len(x2) - 1)))
+            test = tr("t di Welch sugli effetti di ciascun soggetto")
+        t_, p = float(res.statistic), float(res.pvalue)
+    else:
+        cells = [_cell(d, a, b).Y.to_numpy(float) for a, b in ((a2, b2), (a2, b1), (a1, b2), (a1, b1))]
+        if any(len(c) < 2 for c in cells):
+            raise ValueError(tr("Servono almeno due valori in ciascuna delle quattro celle."))
+        w = [1, -1, -1, 1]
+        m = float(sum(wi * c.mean() for wi, c in zip(w, cells)))
+        vs = [c.var(ddof=1) / len(c) for c in cells]
+        se = float(math.sqrt(sum(vs)))
+        df_ = float(sum(vs) ** 2 / sum(v ** 2 / (len(c) - 1) for v, c in zip(vs, cells)))
+        t_ = m / se
+        p = float(2 * stats.t.sf(abs(t_), df_))
+        n = sum(len(c) for c in cells)
+        test = tr("contrasto tra le medie delle quattro celle (Welch)")
+    q = stats.t.ppf(1 - ALPHA / 2, df_)
+    out = {"Test": test, "n": n, "Differenza tra gli effetti": m, "IC 95% (basso)": m - q * se,
+           "IC 95% (alto)": m + q * se, "t": t_, "DF": df_, "P": p}
+    if log_base:
+        out["Rapporto tra gli effetti"] = log_base ** m
+        out["Rapporto IC 95% (basso)"] = log_base ** (m - q * se)
+        out["Rapporto IC 95% (alto)"] = log_base ** (m + q * se)
+    return out
+
+
+def discordant_pairs(rows):
+    """rows: [(cella1, cella2, P)]. Gruppi di confronti «paralleli» (la stessa coppia di condizioni in livelli
+    diversi dell'altro fattore) in cui almeno uno è significativo e almeno uno no.
+    Restituisce [(asse, (x1, x2), [(livello, P), …])], asse = "A" se la coppia è di livelli di B entro A."""
+    groups = {}
+    for c1, c2, p in rows:
+        if str(c1[0]) == str(c2[0]):
+            key, lev = ("A", (str(c1[1]), str(c2[1]))), str(c1[0])
+        elif str(c1[1]) == str(c2[1]):
+            key, lev = ("B", (str(c1[0]), str(c2[0]))), str(c1[1])
+        else:
+            continue
+        groups.setdefault(key, []).append((lev, float(p)))
+    out = []
+    for (axis, pair), items in groups.items():
+        if len(items) >= 2 and any(p < ALPHA for _, p in items) and any(p >= ALPHA for _, p in items):
+            out.append((axis, pair, items))
+    return out
+
+
+def ratios_by_subject(d: pd.DataFrame, b1, b2, log_base=None) -> dict:
+    """Per ogni livello di A, il rapporto b2/b1 di ciascun soggetto (dati appaiati). Sui dati in logaritmo il
+    rapporto è base^(differenza); sui dati grezzi è il quoziente, che richiede valori positivi."""
+    if "S" not in d.columns:
+        raise ValueError(tr("Il grafico dei rapporti richiede dati appaiati (soggetto o esperimento)."))
+    out = {}
+    for a in dict.fromkeys(d.A.astype(str)):
+        x1, x2 = _cell(d, a, b1), _cell(d, a, b2)
+        s1, s2 = x1.groupby(x1.S.astype(str)).Y.mean(), x2.groupby(x2.S.astype(str)).Y.mean()
+        common = [s for s in s1.index if s in s2.index]
+        if not common:
+            continue
+        if log_base:
+            r = log_base ** (s2[common] - s1[common])
+        else:
+            if (s1[common] <= 0).any() or (s2[common] <= 0).any():
+                raise ValueError(tr("Per i rapporti servono valori positivi."))
+            r = s2[common] / s1[common]
+        out[a] = r.astype(float)
+    return out

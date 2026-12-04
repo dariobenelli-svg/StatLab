@@ -22,6 +22,9 @@ import plots as pl
 i18n.add_patterns(["{x} (le righe)", "{x} (le colonne)", "Livelli di {b} entro ogni {a}", "Parametri {n}",
                    "Bontà {n}"])
 import guided
+import plan as planmod
+import datetime as _dt
+import json
 import interpret as ip
 import project
 import stats_core as sc
@@ -379,6 +382,9 @@ def _interp(fn, *args, **kw):
 
 
 def show_result(r: sc.Result, key: str, extra_tables: dict | None = None, interp=None):
+    if _HIDE["on"]:
+        _hidden_note()
+        return
     if _INPUT_WARNED["on"]:
         st.warning(t("Ci sono avvisi sui dati inseriti (celle escluse o lette in modo ambiguo): controllali "
                      "nella scheda 📋 Dati prima di usare questi risultati."))
@@ -408,6 +414,9 @@ def show_result(r: sc.Result, key: str, extra_tables: dict | None = None, interp
         tables["Confronti multipli"] = r.posthoc
     tables.update(extra_tables or {})
     tables = {tx(k): tdf(v) for k, v in tables.items()}
+    if _PLAN["hist"]:
+        last = _PLAN["hist"][-1]
+        tables[t("Piano")] = pd.DataFrame(planmod.summary_rows(last, tx), columns=[t("Voce"), t("Valore")])
     st.download_button(t("⬇️ Scarica i risultati in Excel"), sc.to_excel(tables),
                        file_name=f"StatLab_{key}.xlsx", key=f"{key}_dlx",
                        mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
@@ -520,6 +529,7 @@ def section_columns():
                         "numerosità diverse. Per dati appaiati ogni riga è lo stesso soggetto o esperimento."))
         if _stop_if_empty(df, t_an, t_gr):
             return
+        df_raw = df
         st.markdown(t("##### Normalizzazione"))
         raw_cols = [str(c) for c in df.columns]
         n1, n2, n3 = st.columns([1.2, 1, 1.4])
@@ -553,6 +563,7 @@ def section_columns():
     result, paired_m = None, None
     marks, hline = {}, None
     with t_an:
+        plan_panel("col", df_raw)
         if len(names_all) < 2:
             st.warning(t("Servono almeno due colonne con dei valori."))
             return
@@ -561,6 +572,10 @@ def section_columns():
         groups = {n: groups_all[n] for n in sel}
         with st.expander(t("📊 Statistica descrittiva e verifica della normalità"), expanded=False):
             desc = sc.descriptives(groups)
+            if _HIDE["on"]:                # solo n e normalità: medie e dispersione dopo l'accettazione
+                st.caption(t("Medie e deviazioni standard restano nascoste finché il piano non è accettato."))
+                keep = [c for c in desc.columns if c in ("Gruppo", "N", "Shapiro-Wilk P", "Normale?")]
+                desc = desc[keep]
             st.dataframe(tdf(desc.round(4)), hide_index=True, width="stretch")
             st.caption(t("Shapiro-Wilk: P < 0.05 suggerisce che i dati non seguano una distribuzione "
                        "gaussiana. Con pochi valori (n < 8) il test ha poca potenza: conta anche "
@@ -659,6 +674,9 @@ def section_columns():
                         interp=_interp(ip.columns, result, groups, design, param,
                                        paired_m if paired else None, nmode))
     with t_gr:
+        if _HIDE["on"]:
+            _hidden_note()
+            return
         if len(groups_all) < 1:
             return
         names = [n for n in st.session_state.get("col_sel", names_all) if n in groups_all] or names_all
@@ -883,9 +901,148 @@ TW_FORMATS = ["Stile Prism: una riga per livello del primo fattore, colonne = gr
               "Formato lungo: una riga per ogni misura, con le colonne dei fattori"]
 
 
+
+# =============================================================== piano di analisi
+
+_HIDE = {"on": False}          # True: il piano non è ancora accettato e i risultati restano nascosti
+_PLAN = {"hist": None}         # versioni accettate del piano della sezione in corso (per l'Excel dei risultati)
+PLAN_SECTIONS = {"tw": "🧩 Raggruppate", "col": "🔢 Colonne"}
+NAV_TO_PLAN = {v: k for k, v in PLAN_SECTIONS.items()}
+
+
+def _plan_fields(sec):
+    """Le impostazioni che fanno parte del piano, con l'etichetta mostrata nell'interfaccia. Solo quelle che
+    contano per il calcolo: titoli, colori e altre scelte del grafico non fanno parte del piano."""
+    s = st.session_state
+    if sec == "col":
+        nmode = s.get("col_nmode", "Nessuna")
+        design = s.get("col_design", "Gruppi indipendenti")
+        param = str(s.get("col_gauss", "Gauss")).startswith("Gauss")
+        paired = design.startswith("Dati appaiati")
+        vs_value = design.startswith("Confronto con")
+        welch = param and not paired and not vs_value and str(s.get("col_var", "")).startswith("Diverse")
+        f = [("col_nmode", "Trasforma i dati")]
+        if nmode not in ("Nessuna", "log10 dei valori"):
+            f += [("col_nctrl", "Gruppo di controllo"), ("col_nref", "Riferimento")]
+        f += [("col_sel", "Gruppi da analizzare"), ("col_design", "Disegno sperimentale"),
+              ("col_gauss", "Distribuzione dei dati")]
+        if vs_value:
+            f.append((f"col_mu_{nmode}", "Valore teorico"))
+        if param and not paired and not vs_value:
+            f.append(("col_var", "Varianze"))
+        if param and paired:
+            f.append(("col_gg", "Correzione di Geisser-Greenhouse (consigliata)"))
+        if not vs_value and len(s.get("col_sel") or []) >= 3:
+            ph = f"col_ph_{paired}_{param}_{welch}"
+            f.append((ph, "Confronti multipli (post hoc)"))
+            if "controllo" in str(s.get(ph, "")):
+                f.append(("col_ctrl", "Gruppo di controllo"))
+        return f
+    wide = str(s.get("tw_fmt", "")).startswith("Stile Prism")
+    design = str(s.get("tw_design", "Tutte"))
+    rm = not design.startswith("Tutte")
+    mixed = design.startswith("Misure ripetute su un fattore")
+    f = [("tw_fmt", "Formato della tabella")]
+    if wide:
+        f += [("tww_reps", "Repliche per gruppo"), ("tww_bname", "Nome del secondo fattore (le colonne)"),
+              ("tww_yname", "Nome della variabile misurata"), ("tw_design", "Disegno sperimentale")]
+        if mixed:
+            f.append(("tww_rep", "Quale fattore è misurato ripetutamente sugli stessi soggetti?"))
+    else:
+        f += [("tw_design", "Disegno sperimentale"), ("tw_a", "Fattore A (asse X)"), ("tw_b", "Fattore B (colori)"),
+              ("tw_y", "Valore misurato")]
+        if rm:
+            f.append(("tw_s", "Soggetto / esperimento"))
+        if mixed:
+            f.append(("tw_rep", "Quale fattore è misurato ripetutamente sugli stessi soggetti?"))
+    f.append(("tw_nmode", "Trasforma i dati"))
+    if s.get("tw_nmode", "Nessuna") != "Nessuna":
+        nfac = "B" if str(s.get("tw_nfac", "(B)")).endswith("(B)") else "A"
+        f += [("tw_nfac", "Livello di riferimento del fattore"), (f"tw_nref_{nfac}", "Livello di riferimento"),
+              ("tw_nbys", "Per ciascun soggetto/esperimento")]
+    f.append(("tw_cmp", "Confronti multipli"))
+    f += [("tw_meth_rm", "Correzione"), ("tw_gg", "Correzione di Geisser-Greenhouse (consigliata)")] if rm else \
+        [("tw_meth", "Correzione"), ("tw_int", "Includi l'interazione A × B")]
+    f.append(("tw_plan", "Confronti pianificati"))
+    if s.get("tw_plan"):
+        f.append(("tw_plan_corr", "Correzione dei confronti pianificati"))
+    f += [("tw_ed_b2", "Differenza tra due effetti: effetto di"), ("tw_ed_b1", "Differenza tra due effetti: rispetto a"),
+          ("tw_ed_a2", "Differenza tra due effetti: in"), ("tw_ed_a1", "Differenza tra due effetti: rispetto a (livello)")]
+    return f
+
+
+def _plan_now(sec, data):
+    s = st.session_state
+    fields = [(k, lab, s[k]) for k, lab in _plan_fields(sec) if k in s]
+    wiz = planmod.load_history(s.get(f"{sec}_plan_wiz"))
+    return planmod.make(PLAN_SECTIONS[sec], fields, data, s.get(f"{sec}_plan_desc", ""), wiz)
+
+
+def _plan_accept(sec, data):
+    hist = planmod.load_history(st.session_state.get(f"{sec}_plan_ok"))
+    hist.append(planmod.accept(_plan_now(sec, data)))
+    st.session_state[f"{sec}_plan_ok"] = planmod.dump_history(hist)
+
+
+def plan_panel(sec, data):
+    """Pannello del piano di analisi, in cima alla scheda Analisi. Finché il piano non è accettato, i risultati
+    (tabelle, P, grafici) restano nascosti; dopo, ogni cambiamento di dati o impostazioni viene segnalato."""
+    _HIDE["on"], _PLAN["hist"] = False, None
+    s = st.session_state
+    hist = planmod.load_history(s.get(f"{sec}_plan_ok"))
+    s.setdefault(f"{sec}_plan_on", False)
+    on = bool(hist) or bool(s.get(f"{sec}_plan_on"))
+    with st.expander(t("📋 Piano di analisi"), expanded=on):
+        if not hist:
+            st.toggle(t("Registra il piano prima di vedere i risultati"), key=f"{sec}_plan_on",
+                      help=t("StatLab nasconde i risultati finché non hai scelto disegno, test e confronti e non hai "
+                             "accettato il piano. Il piano si scarica in Excel con i dati e un'impronta che li "
+                             "identifica: è la prova che l'analisi era decisa prima di vedere i P."))
+            if not s.get(f"{sec}_plan_on"):
+                st.caption(t("Facoltativo. Utile quando l'analisi deve essere decisa prima di vedere i risultati, per "
+                             "esempio con confronti pianificati."))
+                return
+        st.text_area(t("Descrizione dell'esperimento e obiettivo"), key=f"{sec}_plan_desc", height=90,
+                     placeholder=t("Che cosa hai misurato, su quali campioni, quante volte hai ripetuto "
+                                   "l'esperimento e che cosa vuoi sapere."))
+        cur = _plan_now(sec, data)
+        if not hist:
+            rows = planmod.summary_rows(cur, tx)[5:]        # stato, sezione, versione e descrizione sono sopra
+            st.dataframe(pd.DataFrame(rows, columns=[t("Voce"), t("Valore")]), hide_index=True, width="stretch",
+                         height=35 * (len(rows) + 1) + 3)
+        st.download_button(t("📥 Scarica il piano (Excel)"), planmod.to_excel(cur if not hist else
+                                                                              {**cur, "accepted": None}, data, hist, tx),
+                           file_name=t("piano_di_analisi.xlsx"), key=f"{sec}_plan_dl",
+                           mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+        if not hist:
+            st.info(t("Scegli qui sotto disegno, test e confronti, controlla il piano (anche nel file Excel) e poi "
+                      "accettalo: solo allora StatLab calcola e mostra i risultati."))
+            st.button(t("✅ Accetto il piano e calcolo i risultati"), key=f"{sec}_plan_b1", type="primary",
+                      on_click=_plan_accept, args=(sec, data))
+            _HIDE["on"] = True
+            return
+        last = hist[-1]
+        _PLAN["hist"] = hist
+        diffs = planmod.differences(last, cur, tx)
+        st.success(t("Piano accettato il {d} (versione {n}).", d=last["accepted"].replace("T", " "), n=len(hist)))
+        if diffs:
+            st.warning(t("Dopo l'accettazione è cambiato qualcosa: i risultati qui sotto non corrispondono più al "
+                         "piano accettato.") + "\n" + "\n".join(f"- {d}" for d in diffs))
+            st.button(t("Registra le modifiche come nuova versione del piano"), key=f"{sec}_plan_b2",
+                      on_click=_plan_accept, args=(sec, data))
+            st.caption(t("Le versioni precedenti non si cancellano: restano nel foglio «Versioni» del file Excel."))
+
+
+def _hidden_note():
+    st.info(t("🔒 Risultati nascosti finché il piano di analisi non è accettato (pannello «📋 Piano di analisi» "
+              "in cima a questa scheda)."))
+
+
 def _discordance_warnings(rows, idata, log_base):
     """Avvisa quando la stessa coppia di condizioni è significativa in un livello dell'altro fattore e non in un
     altro, e dà subito il test diretto della differenza tra i due effetti."""
+    if _HIDE["on"]:
+        return
     for axis, (x1, x2), items in sc.discordant_pairs(rows):
         sig = [lev for lev, p in items if p < sc.ALPHA]
         ns = [lev for lev, p in items if p >= sc.ALPHA]
@@ -933,7 +1090,10 @@ def _planned_block(idata, ca, cb, nmode):
                                        "è A meno Vuoto dentro Ctrl."))
         corr = p2.radio(t("Correzione"), sc.PLANNED_CORR, key="tw_plan_corr", format_func=t)
         tab, r_ed = None, None
-        if chosen:
+        hidden = _HIDE["on"]
+        if chosen and hidden:
+            _hidden_note()
+        elif chosen:
             try:
                 tab = sc.planned_comparisons(idata, [options[c] for c in chosen], corr, log_base)
                 st.dataframe(tdf(tab.round(4)), hide_index=True)
@@ -956,6 +1116,8 @@ def _planned_block(idata, ca, cb, nmode):
         a1 = e4.selectbox(t("rispetto a"), a_lev, index=0, key="tw_ed_a1")
         if b1 == b2 or a1 == a2:
             st.info(t("Scegli due condizioni diverse e due livelli diversi."))
+        elif hidden:
+            _hidden_note()
         else:
             try:
                 r = sc.effect_difference(idata, b1, b2, a1, a2, log_base)
@@ -967,7 +1129,7 @@ def _planned_block(idata, ca, cb, nmode):
                              "si vede una differenza.", b1=b1, b2=b2, a1=a1, a2=a2))
             except Exception as e:  # noqa: BLE001
                 st.error(t("Analisi non eseguibile: {e}", e=e))
-        if "S" in idata.columns and b1 != b2:
+        if "S" in idata.columns and b1 != b2 and not hidden:
             st.markdown(t("**Rapporto {b2} / {b1} in ogni esperimento**", b1=b1, b2=b2))
             st.caption(t("Ogni simbolo è un soggetto o esperimento, con lo stesso simbolo in tutti i livelli; la barra "
                          "colorata è la media geometrica con l'intervallo di confidenza al 95%. Sopra 1 la seconda "
@@ -1074,6 +1236,7 @@ def section_twoway():
                 return
     result, d = None, None
     with t_an:
+        plan_panel("tw", dfw if wide else df)
         design = st.radio(t("Disegno sperimentale"), TW_DESIGNS, key="tw_design", format_func=t)
         rm = not design.startswith("Tutte")
         if wide:
@@ -1190,6 +1353,9 @@ def section_twoway():
                 except Exception:  # noqa: BLE001
                     d = None
     with t_gr:
+        if _HIDE["on"]:
+            _hidden_note()
+            return
         if d is None or d.empty:
             return
         left, right = st.columns([1, 1.6])
@@ -1626,9 +1792,26 @@ def _wizard_follow(updates):
         st.session_state[f"wz_{k}"] = v
 
 
-def _wizard_apply(adv):
+def _wizard_apply(adv, answers=None):
     for k, v in adv.settings.items():
         st.session_state[k] = v
+    sec = NAV_TO_PLAN.get(adv.nav)
+    if sec and answers is not None:
+        # la guida apre un'analisi nuova: il piano riparte da qui (un piano accettato prima resta nei file
+        # Excel e nei progetti già salvati)
+        L = guided.L
+        qa = []
+        for q in guided.visible(answers):
+            if q.key in answers:
+                labels = dict(q.options)
+                qa.append([L(*q.text), L(*labels[answers[q.key]]) if answers[q.key] in labels else str(answers[q.key])])
+        qa.append([L("Analisi consigliata", "Suggested analysis"), adv.title])
+        st.session_state[f"{sec}_plan_wiz"] = json.dumps(qa, ensure_ascii=False)
+        st.session_state[f"{sec}_plan_ok"] = ""
+        st.session_state[f"{sec}_plan_on"] = True
+        desc = (st.session_state.get("wz_desc") or "").strip()
+        if desc:
+            st.session_state[f"{sec}_plan_desc"] = desc
     st.session_state["nav"] = adv.nav
 
 
@@ -1687,10 +1870,18 @@ def section_wizard():
     if adv.followup:
         label, updates = adv.followup
         st.button(label, key="wz_follow_b1", type="primary", on_click=_wizard_follow, args=(updates,))
+    if adv.nav in NAV_TO_PLAN:
+        st.text_area(L("Descrivi in poche righe l'esperimento e che cosa vuoi sapere (facoltativo)",
+                       "Describe the experiment and what you want to find out in a few lines (optional)"),
+                     key="wz_desc", height=90,
+                     help=L("La descrizione e le risposte entrano nel piano di analisi: nella sezione StatLab "
+                            "mostrerà i risultati solo dopo che avrai controllato e accettato il piano.",
+                            "The description and the answers go into the analysis plan: in the section StatLab "
+                            "will show the results only after you have checked and accepted the plan."))
     c1, c2 = st.columns(2)
     if adv.nav:
         c1.button(L("Apri «{s}» con queste impostazioni", "Open «{s}» with these settings").format(s=t(adv.nav)),
-                  key="wz_apply_b1", type="primary", on_click=_wizard_apply, args=(adv,))
+                  key="wz_apply_b1", type="primary", on_click=_wizard_apply, args=(adv, answers))
     c2.button(L("↺ Ricomincia", "↺ Start again"), key="wz_reset_b2", on_click=_wizard_reset)
 
 

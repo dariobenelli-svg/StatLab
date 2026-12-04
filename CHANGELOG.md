@@ -40,6 +40,12 @@ follow [Semantic Versioning](https://semver.org/).
   the P values (Bonferroni α/m; with Holm, the threshold Holm applies to each comparison) or 95% per
   comparison, and an optional row for the difference between the two effects. The planned comparisons table
   now also reports the corrected intervals.
+- Analysis plan (Columns and Grouped): StatLab can hide P values, result tables, means and graphs until the
+  user has described the experiment, chosen design, test and comparisons, and accepted the plan. The plan is
+  downloadable in Excel (description, answers of the guided choice, settings, the data table and its SHA-256
+  fingerprint); changes after acceptance are listed and can be recorded as a new version, with earlier versions
+  kept. Arriving from "Choose the analysis" turns the plan on and carries over the answers and an optional
+  description. New tests in `tests/test_piano.py`.
 
 ### Changed
 
@@ -47,6 +53,8 @@ follow [Semantic Versioning](https://semver.org/).
   numeric cell of the table gave 125, because the table read the comma as a thousands separator.
 - Thousands separators are read when unambiguous ("1.234,5", "1,234.5", "1 234"); before, these cells were
   dropped.
+- Project files and analysis plans record the StatLab version read from `CITATION.cff`; before, project
+  files always declared version 0.4.
 - Windows launcher: the message shown when Python is missing now asks for Python 3.11 or later.
 - The macOS test job runs weekly and on demand instead of at every push, because of long queues for
   GitHub-hosted macOS runners; Linux jobs still run at every push and pull request.

@@ -203,9 +203,13 @@ def test_dalla_guida_ai_risultati_con_la_tabella_di_esempio():
         at.radio(key=f"wz_{key}").set_value(value)
         at.run()
     assert any(d.key == "wz_tpl_dl" for d in at.get("download_button"))
+    at.text_area(key="wz_desc").set_value("Saggio reporter, tre esperimenti")
     at.button(key="wz_apply_b1").click()
     at.run()
     assert at.session_state["nav"] == "🧩 Raggruppate"
+    assert at.session_state["tw_plan_on"] is True
+    assert at.session_state["tw_plan_desc"] == "Saggio reporter, tre esperimenti"
+    assert "Avevi deciso prima" in at.session_state["tw_plan_wiz"]
     lay = guided.layout(dict(answers), guided.advise(dict(answers)))
     at.radio(key="tw_fmt").set_value(at.radio(key="tw_fmt").options[0])
     at.run()
@@ -215,6 +219,11 @@ def test_dalla_guida_ai_risultati_con_la_tabella_di_esempio():
     at.run()
     assert not at.exception and not at.error, [e.value for e in at.error]
     assert any("misure ripetute su entrambi i fattori" in m.value for m in at.markdown if "statlab-test" in m.value)
+    # dalla guida il piano è attivo: risultati nascosti fino all'accettazione
+    assert not at.metric and any("Risultati nascosti" in i.value for i in at.info)
+    at.button(key="tw_plan_b1").click()
+    at.run()
+    assert not at.exception and at.metric
 
 
 def test_terzo_fattore_contesto_o_trattamento():

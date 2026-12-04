@@ -73,3 +73,15 @@ Decidi quali confronti ti interessano **prima** di guardare i risultati: è quel
 Se l'ipotesi riguarda pochi confronti precisi, decisi prima dell'esperimento (per esempio gene A contro il vettore vuoto e A+B contro gene A), non serve confrontare tutto con tutto. Nella sezione 🧩 Raggruppate puoi scegliere solo quei confronti: la correzione per i confronti multipli riguarda solo loro e la potenza è maggiore. La condizione è che la scelta venga davvero prima dei risultati; scegliere dopo aver visto quali confronti escono significativi gonfia i falsi positivi.
 
 Un errore frequente: un confronto significativo in un livello (per esempio senza farmaco) e non significativo nell'altro (con il farmaco) **non** dimostra che l'effetto cambi tra i due livelli. Per dirlo serve il test diretto della differenza tra i due effetti, che StatLab fa nello stesso pannello e richiama con un avviso quando trova questa situazione. I dettagli, con il grafico dei rapporti per esperimento e il grafico a foresta, sono nel capitolo «Raggruppate».
+
+### Il piano di analisi: decidere prima di vedere i risultati
+
+Nelle sezioni 🔢 Colonne e 🧩 Raggruppate, in cima alla scheda **🧮 Analisi**, c'è il pannello **«📋 Piano di analisi»**. Se lo attivi (oppure se arrivi dalla pagina 🧭 Scegli l'analisi, che lo attiva da sola), StatLab nasconde P, tabelle dei risultati, medie e grafici finché non hai fatto tre cose:
+
+1. scritto in poche righe che cosa hai misurato e che cosa vuoi sapere (facoltativo, ma utile a chi leggerà il piano);
+2. scelto disegno, test, correzione ed eventuali confronti pianificati: il pannello li elenca man mano;
+3. controllato il piano, anche scaricandolo in Excel, e premuto **«✅ Accetto il piano e calcolo i risultati»**.
+
+Il file Excel del piano ha quattro fogli: **Piano** (descrizione, risposte della pagina «Scegli l'analisi», impostazioni, impronta dei dati), **Dati** (la tabella esattamente come è stata analizzata), **Versioni** e **Note**. L'impronta (SHA-256) è un codice calcolato sulla tabella: se cambia anche una sola cella, cambia anche il codice, quindi chiunque può verificare che i dati analizzati siano quelli del piano.
+
+Se dopo l'accettazione cambi i dati o un'impostazione, StatLab mostra che cosa è cambiato e avvisa che i risultati non corrispondono più al piano. Puoi registrare le modifiche come una nuova versione: quelle precedenti non si cancellano e restano nel foglio «Versioni». Cambiare idea è lecito, ma resta scritto. Il piano accettato viene salvato anche nel progetto (.statlab) e aggiunto come foglio all'Excel dei risultati.

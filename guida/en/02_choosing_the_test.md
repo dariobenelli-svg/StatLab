@@ -73,3 +73,15 @@ Decide which comparisons you are interested in **before** looking at the results
 If the hypothesis concerns a few precise comparisons, decided before the experiment (for example gene A against the empty vector and A+B against gene A), there is no need to compare everything with everything. In the 🧩 Grouped section you can choose only those comparisons: the correction for multiple comparisons covers only them and the power is greater. The condition is that the choice really comes before the results; choosing after seeing which comparisons turn out significant inflates false positives.
 
 A frequent mistake: a comparison that is significant at one level (for example without drug) and not significant at the other (with the drug) does **not** show that the effect changes between the two levels. To say so you need the direct test of the difference between the two effects, which StatLab runs in the same panel and points to with a warning when it finds this situation. The details, with the graph of the ratio in each experiment and the forest plot, are in the «Grouped» chapter.
+
+### The analysis plan: deciding before seeing the results
+
+In the 🔢 Columns and 🧩 Grouped sections, at the top of the **🧮 Analysis** tab, there is the **«📋 Analysis plan»** panel. If you turn it on (or if you arrive from the 🧭 Choose the analysis page, which turns it on by itself), StatLab hides P values, result tables, means and graphs until you have done three things:
+
+1. described in a few lines what you measured and what you want to find out (optional, but useful to whoever reads the plan);
+2. chosen design, test, correction and any planned comparisons: the panel lists them as you go;
+3. checked the plan, also by downloading it in Excel, and pressed **«✅ I accept the plan, compute the results»**.
+
+The Excel file of the plan has four sheets: **Plan** (description, answers on the «Choose the analysis» page, settings, data fingerprint), **Data** (the table exactly as it was analysed), **Versions** and **Notes**. The fingerprint (SHA-256) is a code computed on the table: if even a single cell changes, the code changes too, so anyone can check that the analysed data are those of the plan.
+
+If after acceptance you change the data or a setting, StatLab shows what changed and warns that the results no longer match the plan. You can record the changes as a new version: earlier ones are not deleted and remain in the «Versions» sheet. Changing your mind is allowed, but it stays on record. The accepted plan is also saved in the project (.statlab) and added as a sheet to the results Excel file.

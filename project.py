@@ -20,7 +20,20 @@ import pandas as pd
 
 FORMAT = "statlab-project"
 FORMAT_VERSION = 1
-STATLAB_VERSION = "0.4"
+
+
+def _read_version() -> str:
+    """Versione di StatLab, letta da CITATION.cff (l'unico posto in cui si aggiorna a ogni release)."""
+    try:
+        for line in (Path(__file__).resolve().parent / "CITATION.cff").read_text(encoding="utf-8").splitlines():
+            if line.startswith("version:"):
+                return line.split(":", 1)[1].strip().strip("'\"")
+    except OSError:
+        pass
+    return "sconosciuta"
+
+
+STATLAB_VERSION = _read_version()
 DATA_KEYS = ["col", "xy", "tw", "tww", "sp", "co", "vo", "sv"]
 AUTOSAVE_DIR = Path(__file__).resolve().parent / "autosalvataggi"
 AUTOSAVE_KEEP = 5
